@@ -41,7 +41,7 @@
 
 .headline {
   font-family: var(--font-display);
-  font-size: clamp(26px, 3.4vw, 42px);
+  font-size: clamp(1.625rem, 3.4vw, 2.625rem);
   line-height: 1.18;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -54,7 +54,7 @@
 }
 
 .byline {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   opacity: 0.9;
 }
@@ -66,12 +66,12 @@
 }
 
 .compact .headline {
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.22;
 }
 
 .compact .byline {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 
 .grommets i {

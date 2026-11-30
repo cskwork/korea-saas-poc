@@ -87,8 +87,8 @@ export function StackedColumns({
               >
                 <span className={styles.stack} style={{ height: `${percentOf(totals[i], top)}%` }}>
                   <span className={styles.capLabel}>{formatTick(totals[i])}</span>
-                  {[...keys]
-                    .reverse()
+                  {keys
+                    .toReversed()
                     .filter((k) => (column.values[k.key] ?? 0) > 0)
                     .map((k, index) => (
                       <span

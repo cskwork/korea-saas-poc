@@ -11,7 +11,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -46,7 +46,7 @@
 .yAxis {
   position: relative;
   height: 180px;
-  font-size: 11px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -110,7 +110,7 @@
   bottom: calc(100% + 3px);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -121,7 +121,7 @@
   display: grid;
   grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
   padding-top: 6px;
-  font-size: 11px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -144,7 +144,7 @@
   padding: 8px 10px;
   background: var(--ink);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.875rem;
   border-radius: var(--radius);
   box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.5);
   pointer-events: none;
@@ -173,7 +173,7 @@
 }
 
 .tooltipRow strong {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -192,7 +192,7 @@
 
 .table summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--cobalt);
   width: fit-content;
@@ -202,7 +202,7 @@
   margin-top: 8px;
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -219,6 +219,6 @@
 }
 
 .summary {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }

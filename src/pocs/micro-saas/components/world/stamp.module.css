@@ -27,16 +27,16 @@
 
 .text {
   font-family: var(--font-seal);
-  font-size: 16px;
+  font-size: 1rem;
   fill: currentColor;
 }
 
 .big {
-  font-size: 34px;
+  font-size: 2.125rem;
 }
 
 .mid {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .confirmed {
@@ -128,7 +128,7 @@
 
 .sealText {
   font-family: var(--font-seal);
-  font-size: 21px;
+  font-size: 1.3125rem;
   fill: var(--paper);
   letter-spacing: -0.5px;
 }

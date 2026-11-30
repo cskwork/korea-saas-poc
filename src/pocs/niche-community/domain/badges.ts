@@ -53,7 +53,7 @@ export interface BadgeStatus extends BadgeDefinition {
 /** The instant the n-th event happened (1-based), or null when there are fewer than n. */
 function nthDate(dates: readonly Date[], n: number): Date | null {
   if (dates.length < n) return null;
-  return [...dates].sort((a, b) => a.getTime() - b.getTime())[n - 1];
+  return dates.toSorted((a, b) => a.getTime() - b.getTime())[n - 1];
 }
 
 export function evaluateBadges(input: BadgeInput): BadgeStatus[] {

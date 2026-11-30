@@ -86,7 +86,7 @@ export function cohortRetention(payments: readonly PaymentRow[], months: readonl
     set.add(payment.periodStart.slice(0, 7));
     paidMonths.set(payment.memberId, set);
   }
-  const cohorts = groupBy([...paidMonths.values()], (set) => [...set].sort()[0]);
+  const cohorts = groupBy([...paidMonths.values()], (set) => [...set].toSorted()[0]);
   return months.flatMap((month, index) => {
     const members = cohorts.get(month);
     if (!members) return [];
@@ -181,7 +181,7 @@ function countByKey(keys: readonly string[]): Map<string, number> {
 }
 
 export function channelHeadline(rows: readonly { name: string; posts: number }[], days: number): string {
-  const top = [...rows].sort((a, b) => b.posts - a.posts)[0];
+  const top = rows.toSorted((a, b) => b.posts - a.posts)[0];
   if (!top || top.posts === 0) return `최근 ${days}일 동안 새 글이 올라온 채널이 없습니다`;
   return `최근 ${days}일 가장 활발한 채널은 ${top.name}입니다 (글 ${top.posts}개)`;
 }

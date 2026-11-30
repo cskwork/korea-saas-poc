@@ -30,7 +30,7 @@ export async function seedAgency(db: Db, workspaceId: string, now: Date = new Da
     { workspaceId, plan: "pro", createdAt: at(day(-40), 15, 20) },
   ]);
 
-  const ordered = [...SEED_ORDERS].sort((a, b) => a.created - b.created);
+  const ordered = SEED_ORDERS.toSorted((a, b) => a.created - b.created);
   const orderRows: (typeof schema.orders.$inferInsert)[] = [];
   const eventRows: (typeof schema.orderEvents.$inferInsert)[] = [];
   const draftRows: (typeof schema.drafts.$inferInsert)[] = [];

@@ -149,8 +149,10 @@
 .iconBtn {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   flex: none;
   border: 1px solid transparent;
   background: transparent;

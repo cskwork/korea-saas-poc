@@ -43,6 +43,7 @@
 .navItem {
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: var(--s3);
   color: var(--ink-2);
   text-decoration: none;
@@ -101,6 +102,9 @@
 }
 
 .hubLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: var(--t-caption);
   color: var(--ink-3);
   text-decoration: underline;

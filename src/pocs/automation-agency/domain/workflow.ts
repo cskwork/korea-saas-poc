@@ -82,7 +82,7 @@ export function nodeAt(graph: Graph, column: number, lane: number): GraphNode | 
 
 /** Nodes in reading order along the line: by column, then lane. */
 export function orderedNodes(graph: Graph): GraphNode[] {
-  return [...graph.nodes].sort((a, b) => a.column - b.column || a.lane - b.lane);
+  return graph.nodes.toSorted((a, b) => a.column - b.column || a.lane - b.lane);
 }
 
 /** Station code shown on the node: platform letter + position, e.g. "M03". */

@@ -135,8 +135,7 @@ export function buildTimeline<T extends OrderFacts>(
   // Late orders always show: they overrun into today whatever their dates.
   const visible = open.filter((o) => (o.dueDate >= first && o.createdOn <= last) || o.dueDate < today);
   const bars = visible
-    .slice()
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.createdOn.localeCompare(b.createdOn))
+    .toSorted((a, b) => a.dueDate.localeCompare(b.dueDate) || a.createdOn.localeCompare(b.createdOn))
     .map((order) => {
       const late = order.dueDate < today;
       return {

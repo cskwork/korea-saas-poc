@@ -181,6 +181,6 @@ export function hasBegun(date: string, startMinute: number, clock: Clock): boole
 /** "매주 월요일 휴무" / "휴무일 없음" */
 export function formatClosedWeekdays(closed: readonly number[]): string {
   if (closed.length === 0) return "휴무일 없음";
-  const labels = [...closed].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => `${WEEKDAY_LABELS[d]}요일`);
+  const labels = closed.toSorted((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => `${WEEKDAY_LABELS[d]}요일`);
   return `매주 ${labels.join("·")} 휴무`;
 }

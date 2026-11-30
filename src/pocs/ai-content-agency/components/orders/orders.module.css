@@ -14,7 +14,7 @@
 }
 
 .filterNote {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
@@ -54,20 +54,20 @@
   gap: 10px;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 26px;
+  font-size: 1.625rem;
   line-height: 1.1;
 }
 
 .plateCount {
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 
 .plateHint {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -102,12 +102,12 @@
   padding: 18px 16px;
   border: 1.5px dashed var(--steel-3);
   color: var(--ink-3);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .tierMore {
   grid-column: 2;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -155,7 +155,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -164,7 +164,7 @@
 .bannerTopic {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.22;
   text-wrap: balance;
 }
@@ -181,7 +181,7 @@
 }
 
 .bannerClient {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -194,7 +194,7 @@
   gap: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--steel-1);
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -205,7 +205,7 @@
 }
 
 .moveError {
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--red-ink);
   text-align: right;
@@ -254,7 +254,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -284,12 +284,12 @@
   padding: 10px 12px 12px;
   background: var(--steel-1);
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
 .step strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink-2);
 }
 
@@ -332,7 +332,7 @@
 }
 
 .panelTitle {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
 }
 
@@ -344,7 +344,7 @@
 }
 
 .facts dt {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-3);
 }
@@ -372,7 +372,7 @@
   padding: 2px 8px;
   background: var(--cobalt-wash);
   color: var(--cobalt-deep);
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   border-radius: var(--radius);
 }
@@ -444,7 +444,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -470,12 +470,12 @@
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--steel-1);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .logItem time {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -492,7 +492,7 @@
   padding-top: 20px;
   margin-top: 28px;
   border-top: 1px solid var(--steel-2);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -524,14 +524,14 @@
 }
 
 .slipTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
 }
 
 .aside {
   display: grid;
   gap: 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
@@ -583,7 +583,7 @@
   padding: 10px 14px;
   background: var(--cobalt-wash);
   color: var(--cobalt-deep);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .previewNote a {
@@ -593,7 +593,7 @@
 
 .deliverySender {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink);
 }
 
@@ -601,7 +601,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }

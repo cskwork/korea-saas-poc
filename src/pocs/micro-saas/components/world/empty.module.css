@@ -1,4 +1,5 @@
 .empty {
+  color-scheme: light dark;
   display: grid;
   justify-items: center;
   text-align: center;

@@ -53,7 +53,7 @@
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
   font-feature-settings: "ss05";
 }
@@ -105,11 +105,12 @@
   align-items: baseline;
   gap: 1px;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 1.875rem;
   line-height: 1;
   color: #fff;
   text-decoration: none;
   letter-spacing: -0.01em;
+  min-height: 44px;
   padding: 4px 2px;
 }
 
@@ -133,12 +134,14 @@
 
 .navLink {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 18px 12px;
   color: rgb(255 255 255 / 0.86);
   text-decoration: none;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 0.9375rem;
   white-space: nowrap;
   transition: color 160ms var(--ease-out);
 }
@@ -175,7 +178,7 @@
   padding: 0 8px;
   border: 1px solid rgb(255 255 255 / 0.55);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -184,7 +187,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
+  height: 44px;
   padding: 0 14px;
   background: var(--yellow);
   color: var(--ink);
@@ -206,6 +209,9 @@
 
 .skipLink {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   z-index: 10;
   top: 8px;
   left: 8px;
@@ -235,7 +241,7 @@
 .clientRole {
   color: rgb(255 255 255 / 0.86);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .clientMain {
@@ -286,7 +292,7 @@
   border-top: 6px solid var(--steel-2);
   background: var(--steel-1);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .footerInner {
@@ -328,6 +334,9 @@
 }
 
 .hubLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink-2);
 }
 
@@ -341,7 +350,7 @@
   }
 
   .wordmark {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
 
   .mastheadEnd {
@@ -387,7 +396,7 @@
   }
 
   .clientRole {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
 }
 

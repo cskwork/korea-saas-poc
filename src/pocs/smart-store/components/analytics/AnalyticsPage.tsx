@@ -99,7 +99,7 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
                 </tr>
               </thead>
               <tbody>
-                {[...days].reverse().map((d) => (
+                {days.toReversed().map((d) => (
                   <tr key={d.date}>
                     <th scope="row">{shortDay(d.date)}</th>
                     <td className={ui.right}>{formatKrw(d.revenue)}</td>

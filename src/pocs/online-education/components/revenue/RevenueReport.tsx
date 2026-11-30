@@ -143,7 +143,7 @@ export function RevenueReport({ report }: { report: Report & { months: number } 
               </tr>
             </thead>
             <tbody>
-              {[...series].reverse().map((row) => (
+              {series.toReversed().map((row) => (
                 <tr key={row.month}>
                   <th scope="row" className={styles.rowHead}>
                     {monthLabel(row.month, true)}

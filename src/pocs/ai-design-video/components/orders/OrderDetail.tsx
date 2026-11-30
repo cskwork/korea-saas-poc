@@ -94,7 +94,7 @@ export function OrderDetail({
         <div className={styles.history}>
           <h2 className={[styles.blockTitle, styles.spaced].join(" ")}>진행 기록</h2>
           <ol role="list" className={styles.events}>
-            {[...events].reverse().map((event) => (
+            {events.toReversed().map((event) => (
               <li key={event.id} className={styles.event}>
                 <time
                   className={styles.eventTime}

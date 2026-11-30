@@ -58,7 +58,7 @@ export interface TierChangeEvent {
 /** Tier at an instant, replaying changes from the default (everyone joins free). */
 export function tierAt(changes: readonly TierChangeEvent[], at: Date): Tier {
   let tier: Tier = "free";
-  const ordered = [...changes].sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
+  const ordered = changes.toSorted((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
   for (const change of ordered) {
     if (change.occurredAt.getTime() > at.getTime()) break;
     tier = change.kind === "upgrade" ? "premium" : "free";

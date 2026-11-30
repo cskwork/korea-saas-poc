@@ -200,8 +200,7 @@ export function AnalyticsScreen({ report }: { report: AnalyticsReport }) {
                 <BarList
                   label="채널별 클릭"
                   items={report.byChannel
-                    .slice()
-                    .sort((a, b) => b.clicks - a.clicks)
+                    .toSorted((a, b) => b.clicks - a.clicks)
                     .map((row) => ({
                       key: row.key,
                       label: CHANNEL_LABEL[row.key],

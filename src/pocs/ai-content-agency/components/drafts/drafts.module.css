@@ -18,7 +18,7 @@
 }
 
 .composerNote {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -51,7 +51,7 @@
   gap: 10px;
   padding: 18px 20px;
   background: var(--vinyl);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
@@ -106,7 +106,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -127,7 +127,7 @@
 
 .body {
   max-width: 68ch;
-  font-size: 16.5px;
+  font-size: 1.0312rem;
   line-height: 1.8;
   color: var(--ink);
   display: grid;
@@ -136,7 +136,7 @@
 
 .body h3 {
   margin-top: 10px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.4;
 }
@@ -168,7 +168,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -215,7 +215,7 @@
 }
 
 .sideTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -228,7 +228,7 @@
 
 .editor textarea {
   min-height: 420px;
-  font-size: 15.5px;
+  font-size: 0.9688rem;
   line-height: 1.75;
 }
 
@@ -240,7 +240,7 @@
 }
 
 .sideNote {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
@@ -257,7 +257,7 @@
   padding: 10px 14px;
   background: var(--cobalt-wash);
   color: var(--cobalt-deep);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -305,20 +305,20 @@
 }
 
 .count dt {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-weight: 600;
 }
 
 .count dd {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .fit {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
@@ -364,13 +364,13 @@
   gap: 2px 10px;
   padding: 10px 0;
   border-bottom: 1px solid var(--steel-1);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .versionNo {
   grid-row: span 2;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--ink-2);
 }
 
@@ -435,7 +435,7 @@
 .rowTitle {
   min-width: 0;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink);
   text-decoration: none;
 }
@@ -446,7 +446,7 @@
 }
 
 .rowTime {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -457,14 +457,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 14px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
 .rowExcerpt {
   grid-column: 2 / -1;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
   overflow: hidden;
   display: -webkit-box;
@@ -523,7 +523,7 @@
   }
 
   .body {
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   .composer,

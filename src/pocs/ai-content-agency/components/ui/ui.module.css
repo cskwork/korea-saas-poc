@@ -14,7 +14,7 @@
 .pageTitle {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 36px;
+  font-size: 2.25rem;
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -36,13 +36,13 @@
 .sectionTitle {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.2;
   color: var(--ink);
 }
 
 .subTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink);
 }
@@ -53,7 +53,7 @@
   gap: 4px;
   margin-bottom: 12px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -74,7 +74,7 @@
   border: 0;
   border-radius: var(--radius);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -151,7 +151,7 @@
 .small {
   min-height: 32px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .button:disabled,
@@ -200,7 +200,7 @@
 }
 
 .label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink);
 }
@@ -209,7 +209,7 @@
   margin-left: 4px;
   font-weight: 500;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .input,
@@ -223,7 +223,7 @@
   background: #fff;
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   caret-color: var(--cobalt);
   transition:
@@ -260,12 +260,12 @@
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
 .error {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--red-ink);
 }
@@ -318,7 +318,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
   transition:
@@ -355,7 +355,7 @@
   border: 1px solid var(--steel-2);
   background: #fff;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
   border-radius: var(--radius);
@@ -383,7 +383,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink-2);
   white-space: nowrap;
@@ -408,7 +408,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink-2);
   white-space: nowrap;
@@ -425,7 +425,7 @@
   padding: 0 6px;
   border: 1px dashed var(--steel-3);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 700;
   border-radius: var(--radius);
 }
@@ -445,7 +445,7 @@
 }
 
 .stickerDate {
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -454,7 +454,7 @@
 
 .stickerLabel {
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 1.1875rem;
   white-space: nowrap;
 }
 
@@ -490,7 +490,7 @@
 
 .sticker[data-tone="done"] .stickerLabel {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   padding-top: 2px;
 }
@@ -503,7 +503,7 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -538,7 +538,7 @@
 }
 
 .confirmText {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--red-ink);
 }
@@ -557,7 +557,7 @@
 }
 
 .emptyTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--ink);
 }
@@ -576,11 +576,11 @@
 
 @media (max-width: 640px) {
   .pageTitle {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
 
   .sectionTitle {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
 
   .segments {

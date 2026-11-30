@@ -37,9 +37,9 @@
   --font-seal: var(--font-seal-face, "Black Han Sans"), "Pretendard Variable", sans-serif;
   /* Type ramp (px at 16px root): micro 11 · caption 12 · small 13 · body 15 · input 16 · time 17 · head 18 ·
      plan 20 · count-sm 24 · count 28 · price 32 · display 28–40. Rank comes from weight first. */
-  --t-micro: 0.6875rem;
-  --t-caption: 0.75rem;
-  --t-small: 0.8125rem;
+  --t-micro: 0.875rem;
+  --t-caption: 0.875rem;
+  --t-small: 0.875rem;
   --t-body: 0.9375rem;
   --t-input: 1rem;
   --t-time: 1.0625rem;
@@ -150,6 +150,9 @@
 
 .skipLink {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   left: var(--s3);
   top: -60px;
   z-index: 100;

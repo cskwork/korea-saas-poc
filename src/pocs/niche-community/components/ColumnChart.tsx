@@ -107,7 +107,7 @@ export function ColumnChart({ categories, series, unit, highlightLast = false, l
       </figcaption>
       {single ? null : (
         <ul className={styles.legend} aria-hidden="true">
-          {[...series].reverse().map((item) => (
+          {series.toReversed().map((item) => (
             <li key={item.key}>
               <span className={`${styles.swatch} ${styles[item.tone]}`} />
               {item.label}
@@ -181,7 +181,7 @@ export function ColumnChart({ categories, series, unit, highlightLast = false, l
             role="presentation"
           >
             <p className={styles.tooltipTitle}>{categories[active].detail}</p>
-            {[...series].reverse().map((item) => (
+            {series.toReversed().map((item) => (
               <p key={item.key} className={styles.tooltipRow}>
                 <span className={`${styles.key} ${toneOf(item.tone, active)}`} />
                 <strong>{fmt(unit, item.values[active] ?? 0)}</strong>

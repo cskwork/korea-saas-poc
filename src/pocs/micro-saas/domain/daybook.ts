@@ -23,7 +23,7 @@ export function buildDayBook<T extends Occupant>(input: {
   ghosts: boolean;
 }): DayBookLine<T>[] {
   const { date, hours, clock } = input;
-  const sorted = [...input.bookings].sort((a, b) => a.startMinute - b.startMinute);
+  const sorted = input.bookings.toSorted((a, b) => a.startMinute - b.startMinute);
   const showGhosts = input.ghosts && !isClosedDay(hours, date);
   const busy = occupancy(sorted);
   const byStart = new Map<number, T[]>();

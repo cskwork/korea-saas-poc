@@ -23,7 +23,7 @@
   padding: 0 12px;
   background: var(--vinyl);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   border-radius: var(--radius);
@@ -51,7 +51,7 @@
 }
 
 .filterLabel {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -82,7 +82,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-3);
 }
@@ -97,7 +97,7 @@
   padding: 2px 0 2px 14px;
   border-left: 1px solid var(--steel-3);
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.7;
 }
 
@@ -107,7 +107,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -127,7 +127,7 @@
   flex-basis: 100%;
   padding-top: 8px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .caseEditActions {

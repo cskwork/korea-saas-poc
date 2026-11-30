@@ -19,7 +19,7 @@
 .headlineText {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(30px, 4vw, 44px);
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
   line-height: 1.15;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -73,14 +73,14 @@
 .standTitle {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 26px;
+  font-size: 1.625rem;
   line-height: 1.2;
 }
 
 .standRange {
   margin-left: 10px;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -93,7 +93,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -157,7 +157,7 @@ a.rowLabel:hover .rowTopic {
 }
 
 .rowMeta {
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -167,7 +167,7 @@ a.rowLabel:hover .rowTopic {
 }
 
 .rowTopic {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -194,7 +194,7 @@ a.rowLabel:hover .rowTopic {
 .day {
   display: grid;
   justify-items: center;
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink-3);
@@ -203,7 +203,7 @@ a.rowLabel:hover .rowTopic {
 }
 
 .day b {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink);
 }
 
@@ -253,7 +253,7 @@ a.rowLabel:hover .rowTopic {
   padding: 0 6px;
   background: var(--cobalt);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -285,7 +285,7 @@ a.rowLabel:hover .rowTopic {
   justify-content: flex-end;
   padding: 0 6px;
   color: #fff;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -294,7 +294,7 @@ a.rowLabel:hover .rowTopic {
 .more {
   margin-top: 14px;
   padding: 0 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -310,7 +310,7 @@ a.rowLabel:hover .rowTopic {
 }
 
 .standEmpty p {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -340,7 +340,7 @@ a.rowLabel:hover .rowTopic {
 }
 
 .sectionLabel {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--ink);
 }
@@ -350,7 +350,7 @@ a.rowLabel:hover .rowTopic {
   display: inline-block;
   padding: 11px 0;
   margin: -11px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--cobalt);
 }
@@ -411,7 +411,7 @@ a.rowLabel:hover .rowTopic {
 
 .flowHint {
   grid-column: 2;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -445,14 +445,14 @@ a.rowLabel:hover .rowTopic {
 .ledgerRow dd {
   margin: 0;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .ledgerNote {
   grid-column: 1 / -1;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -511,13 +511,13 @@ a.rowLabel:hover .rowTopic {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
 .recentTime {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -565,7 +565,7 @@ a.rowLabel:hover .rowTopic {
     grid-column: 2;
     align-self: center;
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: 1.125rem;
     white-space: nowrap;
   }
 
@@ -593,6 +593,6 @@ a.rowLabel:hover .rowTopic {
   }
 
   .day b {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
 }
