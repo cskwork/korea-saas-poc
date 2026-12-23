@@ -1,19 +1,21 @@
 import "server-only";
 import { env } from "@/core/env";
-import { logger } from "@/core/logger";
+import { logger, serializeError } from "@/core/logger";
 import { openConnection, type Connection, type Database } from "./connection";
+import { createFailover, databaseErrorCode, type Failover } from "./failover";
 import * as platformSchema from "./schema";
 
 export type { Database } from "./connection";
+export { databaseErrorCode } from "./failover";
 export { platformSchema };
 
 /**
- * Process-wide connection, created lazily on first use.
+ * Process-wide database, opened lazily on first use.
  *
  * Stored on `globalThis` so dev-server hot reloads reuse one pool (and one
  * PGlite instance — two instances on the same data dir would corrupt it).
  */
-const globalForDb = globalThis as typeof globalThis & { __kspConnection?: Promise<Connection> };
+const globalForDb = globalThis as typeof globalThis & { __kspDatabase?: Failover };
 
 function resolvePgliteDir(): string {
   const { PGLITE_DATA_DIR, VERCEL, NODE_ENV } = env();
@@ -23,7 +25,7 @@ function resolvePgliteDir(): string {
   return ".data/pglite";
 }
 
-async function connect(): Promise<Connection> {
+async function openPrimary(): Promise<Connection> {
   const { DATABASE_URL, DB_POOL_MAX, NODE_ENV } = env();
   const connection = await openConnection({
     url: DATABASE_URL,
@@ -41,21 +43,49 @@ async function connect(): Promise<Connection> {
   if (autoMigrate) await connection.migrate();
 
   if (connection.kind === "pglite" && env().VERCEL) {
-    logger.warn("db", "DATABASE_URL is not set: using an in-memory PGlite database. Data is per-instance and temporary.");
+    logger.warn(
+      "db",
+      "DATABASE_URL is not set: using an in-memory PGlite database. Data is per-instance and temporary.",
+    );
   } else {
     logger.info("db", `connected to ${connection.target}`);
   }
   return connection;
 }
 
-export function getConnection(): Promise<Connection> {
-  if (!globalForDb.__kspConnection) {
-    globalForDb.__kspConnection = connect().catch((error: unknown) => {
-      globalForDb.__kspConnection = undefined;
-      throw error;
-    });
-  }
-  return globalForDb.__kspConnection;
+/** In-memory PGlite that stands in while the shared Postgres is out. */
+async function openStandby(): Promise<Connection> {
+  const connection = await openConnection({ pgliteDataDir: "memory://" });
+  await connection.migrate();
+  return connection;
+}
+
+function database(): Failover {
+  globalForDb.__kspDatabase ??= createFailover({
+    openPrimary,
+    openStandby: env().DATABASE_URL ? openStandby : undefined,
+    onOutage: (error) =>
+      logger.error("db", "primary database cannot serve requests: using a temporary in-memory database", {
+        ...serializeError(error),
+        code: databaseErrorCode(error),
+      }),
+  });
+  return globalForDb.__kspDatabase;
+}
+
+/** The connection requests use right now (the primary, or the standby during an outage). */
+export const getConnection = (): Promise<Connection> => database().active();
+
+/** The configured database even during an outage: health checks and maintenance only. */
+export const getPrimaryConnection = (): Promise<Connection> => database().primary();
+
+/** Runs idempotent work, moving it to the standby database when the primary cannot serve it. */
+export const withDatabase = <T>(work: (connection: Connection) => Promise<T>): Promise<T> => database().run(work);
+
+/** True when what a visitor saves now will not last: the standby, or in-memory PGlite on a server. */
+export async function isStorageTemporary(): Promise<boolean> {
+  if (database().onStandby()) return true;
+  return Boolean(env().VERCEL) && (await getConnection()).kind === "pglite";
 }
 
 /** A drizzle instance bound to the given schema (use your module's schema for `db.query.*`). */

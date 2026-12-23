@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { StorageNotice } from "@/core/modules/StorageNotice";
 import { Shell } from "@/pocs/smart-store/components/shell/Shell";
 import { meta } from "@/pocs/smart-store/meta";
+import { smartStore } from "@/pocs/smart-store/module";
 import { getWaitingCount } from "@/pocs/smart-store/server/queries";
 
 export const metadata: Metadata = {
@@ -13,5 +15,10 @@ export const metadata: Metadata = {
 
 export default async function SmartStoreLayout({ children }: { children: ReactNode }) {
   const waiting = await getWaitingCount();
-  return <Shell waiting={waiting}>{children}</Shell>;
+  return (
+    <>
+      <StorageNotice module={smartStore} />
+      <Shell waiting={waiting}>{children}</Shell>
+    </>
+  );
 }

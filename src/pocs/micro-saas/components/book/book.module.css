@@ -404,3 +404,30 @@ a.slot:hover {
   font-size: var(--t-head);
   font-weight: 800;
 }
+
+/* The customer's own booking */
+.state {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+}
+
+.changeRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.slotMine {
+  align-content: center;
+  border-style: double;
+  border-width: 3px;
+  background: transparent;
+}
+
+.slotNote {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--ink-2);
+}

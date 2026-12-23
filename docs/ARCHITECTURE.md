@@ -117,6 +117,10 @@ sequenceDiagram
 **스키마.** 브라우저는 서버와 같은 Drizzle 마이그레이션 SQL을 씁니다. `geulpum_demo_schema` 테이블에 버전 `1`이 없을 때만
 한 트랜잭션으로 적용하고 버전을 기록합니다. 그 뒤로는 다시 적용하지 않으므로, 글품 스키마를 바꿀 때는 이 버전 처리도 바꿔야 합니다.
 
+**백업 파일.** `demo/backup.ts`가 테이블 7개를 JSON 한 파일(형식 이름, 버전, 저장 시각 포함)로 내보내고 되돌립니다. 되돌리기는 한
+트랜잭션이라 한 행이라도 DB 제약에 맞지 않으면 기존 데이터가 그대로 남습니다. 파일에는 워크스페이스 id가 없습니다.
+스키마를 바꾸면 백업 버전도 올리고 예전 파일을 변환해야 합니다.
+
 **실패 처리.**
 
 | 상황 | 동작 |
@@ -193,7 +197,9 @@ export const createOrder = formAction(orderInput, async (input) => {
 
 | 항목 | 위치 |
 |---|---|
-| 헬스 체크 | `GET /api/health` — DB 드라이버·연결·AI 상태 |
+| 헬스 체크 | `GET /api/health` — DB 드라이버·연결·쓰기 가능 여부·오류 코드·AI 상태. 쓰기가 안 되면 `degraded`, 연결이 안 되면 503 |
+| DB 장애 대응 | `src/core/db/failover.ts` — `DATABASE_URL`의 DB가 요청을 처리하지 못하면 인스턴스 메모리의 PGlite로 전환하고(끊긴 연결은 한 번 더 시도한 뒤) 5분 뒤 다시 확인. 전환 중에는 `StorageNotice`가 임시 데이터임을 알림. 업무 규칙 오류(제약 위반 등)는 전환하지 않음 |
+| 봇 방문 | `src/proxy.ts` — 검색 봇에는 새 워크스페이스를 만들지 않고 공용 워크스페이스를 보여 줌 |
 | 워크스페이스 정리 | Vercel Cron → `GET /api/cron/purge-workspaces` (`CRON_SECRET` 필요) |
 | 보안 헤더 | `next.config.ts` (nosniff, frame, referrer, permissions, HSTS) |
 | 로그 | 운영에서는 JSON 한 줄 (`src/core/logger.ts`) |

@@ -2,8 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getModuleContext } from "@/core/modules/context";
-import { dayAvailability, isClosedDay, type DayAvailability } from "../domain/availability";
+import { BOOKING_WINDOW_DAYS, dateStrip, dayAvailability, isClosedDay } from "../domain/availability";
+import type { Shop } from "../db/schema";
 import { buildDayBook } from "../domain/daybook";
+import { guestAccess } from "../domain/guest";
 import {
   NOTICE_TYPES,
   composeNotice,
@@ -191,58 +193,63 @@ export async function getSettings() {
   return { shop, services };
 }
 
-/** How far ahead the public page takes bookings. */
-export const BOOKING_WINDOW_DAYS = 60;
 const DATE_STRIP_DAYS = 14;
 
-export interface DateChip {
-  date: string;
-  closed: boolean;
-  open: number;
+/**
+ * Free slots for a visit of a given length: the two-week strip, and the slots of the requested
+ * day (or of the first day with room). `excludeId` is the booking being moved, which must not
+ * block itself.
+ */
+async function openSlots(
+  shop: Shop,
+  visit: { durationMinutes: number; excludeId?: string },
+  params: { date?: string; time?: string },
+) {
+  const { db, workspaceId } = await context();
+  const now = clock();
+  const lastDay = addDays(now.date, BOOKING_WINDOW_DAYS);
+  const rules = { hours: hoursOf(shop), durationMinutes: visit.durationMinutes, clock: now };
+  const others = <T extends { id: string }>(rows: T[]) => rows.filter((row) => row.id !== visit.excludeId);
+
+  const soon = await bookingsBetween(db, workspaceId, now.date, addDays(now.date, DATE_STRIP_DAYS - 1));
+  const strip = dateStrip({ ...rules, days: DATE_STRIP_DAYS, bookings: others(soon) });
+  const requested = params.date && isDateKey(params.date) && params.date >= now.date && params.date <= lastDay;
+  const date = requested ? params.date : strip.find((d) => d.open > 0)?.date;
+  const availability = date
+    ? dayAvailability({ ...rules, date, bookings: others(await occupantsOn(db, workspaceId, date)) })
+    : undefined;
+  const slot = availability?.closedDay
+    ? undefined
+    : availability?.slots.find((s) => s.state === "open" && String(s.minute) === params.time);
+  return { strip, date, availability, slot, lastDay, today: now.date };
 }
+
+export type OpenSlots = Awaited<ReturnType<typeof openSlots>>;
 
 export async function getBookingPage(params: { service?: string; date?: string; time?: string }) {
   const { db, workspaceId } = await context();
-  const now = clock();
   const [shop, services] = await Promise.all([
     findShop(db, workspaceId),
     listServices(db, workspaceId, { activeOnly: true }),
   ]);
-  const hours = hoursOf(shop);
   const service = services.find((s) => s.id === params.service);
-  const lastDay = addDays(now.date, BOOKING_WINDOW_DAYS);
-  const inWindow = (d?: string): d is string => Boolean(d && isDateKey(d) && d >= now.date && d <= lastDay);
+  return { shop, services, service, slots: service ? await openSlots(shop, service, params) : undefined };
+}
 
-  let strip: DateChip[] = [];
-  let date: string | undefined;
-  let availability: DayAvailability | undefined;
-  if (service) {
-    const stripEnd = addDays(now.date, DATE_STRIP_DAYS - 1);
-    const rows = await bookingsBetween(db, workspaceId, now.date, stripEnd);
-    strip = Array.from({ length: DATE_STRIP_DAYS }, (_, i) => {
-      const day = addDays(now.date, i);
-      const view = dayAvailability({
-        date: day,
-        hours,
-        bookings: rows.filter((r) => r.date === day),
-        durationMinutes: service.durationMinutes,
-        clock: now,
-      });
-      return { date: day, closed: view.closedDay, open: view.openCount };
-    });
-    date = inWindow(params.date) ? params.date : strip.find((d) => d.open > 0)?.date;
-    if (date) {
-      availability = dayAvailability({
-        date,
-        hours,
-        bookings: await occupantsOn(db, workspaceId, date),
-        durationMinutes: service.durationMinutes,
-        clock: now,
-      });
-    }
-  }
-  const slot = availability?.slots.find((s) => s.state === "open" && String(s.minute) === params.time);
-  return { shop, services, service, strip, date, availability, slot, clock: now, lastDay };
+const JUST_MOVED_MS = 60_000;
+
+/** The customer's own booking page: what is booked, and the free slots while they are moving it. */
+export async function getGuestBooking(id: string, params: { change?: string; date?: string; time?: string; moved?: string } = {}) {
+  if (!idSchema.safeParse(id).success) notFound();
+  const { db, workspaceId } = await context();
+  const [shop, booking] = await Promise.all([findShop(db, workspaceId), findBooking(db, workspaceId, id)]);
+  if (!booking) notFound();
+  const access = guestAccess(booking, shop.cancelPolicy, clock());
+  const changing = access.ok && params.change !== undefined;
+  const visit = { durationMinutes: booking.durationMinutes, excludeId: booking.id };
+  // The address keeps ?moved=1, so the message also needs a recent change.
+  const justMoved = params.moved !== undefined && Date.now() - booking.updatedAt.getTime() < JUST_MOVED_MS;
+  return { shop, booking, access, justMoved, slots: changing ? await openSlots(shop, visit, params) : undefined };
 }
 
 /** The customer's receipt after booking online (same visitor, same workspace). */

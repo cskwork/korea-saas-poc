@@ -10,9 +10,11 @@ import { microSaasModule } from "../module";
 import {
   SlotUnavailableError,
   bookingsOn,
+  cancelGuestBooking,
   createOnlineBooking,
   createOwnerBooking,
   findBooking,
+  moveGuestBooking,
   setBookingStatus,
   updateBooking,
 } from "./store/bookings";
@@ -102,6 +104,30 @@ describe("micro-saas store (PGlite)", () => {
     ).rejects.toThrow("지난 시간");
   });
 
+  it("lets a customer move and cancel their own booking within the shop's rules", async () => {
+    const guestDay = addDays(day, 7);
+    const { id } = await online({ date: guestDay, time: 11 * 60, phone: "010-9000-0060" });
+    await online({ date: guestDay, time: 13 * 60, phone: "010-9000-0061" });
+    await setBookingStatus(t.db, t.workspaceId, id, "confirmed");
+    const move = (time: number, date = guestDay, at = clock) => moveGuestBooking(t.db, t.workspaceId, { id, date, time }, at);
+
+    await expect(move(13 * 60)).rejects.toBeInstanceOf(SlotUnavailableError);
+    await expect(move(11 * 60)).rejects.toThrow("같은 시간");
+    await expect(move(12 * 60, addDays(today, 200))).rejects.toThrow("60일");
+    await move(12 * 60);
+    // The owner has not agreed to the new time yet.
+    expect(await findBooking(t.db, t.workspaceId, id)).toMatchObject({ startMinute: 12 * 60, status: "pending", price: 15_000 });
+
+    // The sample shop closes changes one hour before the visit.
+    const late = { date: guestDay, minute: 11 * 60 + 30 };
+    await expect(move(15 * 60, guestDay, late)).rejects.toThrow("전화");
+    await expect(cancelGuestBooking(t.db, t.workspaceId, id, late)).rejects.toThrow("전화");
+
+    await cancelGuestBooking(t.db, t.workspaceId, id, clock);
+    expect(await findBooking(t.db, t.workspaceId, id)).toMatchObject({ status: "cancelled" });
+    await expect(cancelGuestBooking(t.db, t.workspaceId, id, clock)).rejects.toThrow("취소된 예약");
+  });
+
   it("lets the owner book over a full slot only on purpose", async () => {
     const input = ownerBookingSchema.parse({
       customerName: "전화 손님",
@@ -165,6 +191,7 @@ describe("micro-saas store (PGlite)", () => {
     );
     expect(await findBooking(t.db, t.workspaceId, theirs.id)).toBeUndefined();
     await expect(setBookingStatus(t.db, t.workspaceId, theirs.id, "cancelled")).rejects.toBeInstanceOf(UserError);
+    await expect(cancelGuestBooking(t.db, t.workspaceId, theirs.id, clock)).rejects.toThrow("찾을 수 없어요");
     await expect(online({ time: 18 * 60, phone: "010-9000-0041" })).resolves.toHaveProperty("id");
     // Another shop's service id cannot be booked here.
     await expect(online({ serviceId: otherCut.id, time: 12 * 60 })).rejects.toThrow("서비스를 찾을 수 없어요");

@@ -1,16 +1,15 @@
-import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { formatWon } from "@/core/format";
 import type { BookingRow } from "../../server/store/bookings";
 import type { getBookingPage } from "../../server/queries";
-import { WEEKDAY_LABELS, formatClosedWeekdays, formatDayLabel, formatMinute, weekdayOf } from "../../domain/time";
+import { formatClosedWeekdays, formatDayLabel, formatMinute } from "../../domain/time";
 import { Icon } from "../world/Icon";
 import { RoundSeal } from "../world/Stamp";
-import { ToastProvider } from "../world/Toast";
 import ui from "../world/ui.module.css";
-import world from "../world/world.module.css";
 import { CopyLinkButton, GuestForm, StepTitle } from "./BookClient";
+import { BookFrame } from "./BookFrame";
+import { SlotPicker } from "./SlotPicker";
 import styles from "./book.module.css";
 
 type PageData = Awaited<ReturnType<typeof getBookingPage>>;
@@ -41,21 +40,13 @@ export function BookingPage({
   requestedTime?: string;
   moved: boolean;
 }) {
-  const { shop, services, service, strip, date, availability, slot, clock, lastDay } = data;
+  const { shop, services, service, slots } = data;
+  const { date, slot } = slots ?? {};
   const step = receipt ? 4 : !service ? 1 : slot ? 3 : 2;
   const slotGone = step === 2 && requestedTime !== undefined;
 
   return (
-    <ToastProvider>
-      <a className={world.skipLink} href="#slip">
-        예약 양식으로 건너뛰기
-      </a>
-      <div className={styles.frame}>
-        <p className={styles.demoStrip}>
-          <span>손님에게 보이는 예약 페이지예요 (데모).</span>
-          <Link href="/micro-saas">사장님 화면으로</Link>
-        </p>
-        <main className={styles.booking}>
+    <BookFrame skipLabel="예약 양식으로 건너뛰기">
           <header className={styles.shop}>
             <Image
               className={styles.art}
@@ -122,7 +113,7 @@ export function BookingPage({
                   </ul>
                 )}
               </div>
-            ) : step === 2 && service ? (
+            ) : step === 2 && service && slots ? (
               <div className={styles.panel}>
                 <StepTitle focus={moved}>날짜 및 시간 선택</StepTitle>
                 <p className={styles.summary}>
@@ -131,81 +122,17 @@ export function BookingPage({
                     서비스 바꾸기
                   </Link>
                 </p>
-                <ul className={styles.dates} aria-label="날짜">
-                  {strip.map((d) => {
-                    const wd = weekdayOf(d.date);
-                    const label = d.closed ? "휴무" : d.open > 0 ? `${d.open}칸` : "마감";
-                    return (
-                      <li key={d.date}>
-                        <Link
-                          href={slipHref({ service: service.id, date: d.date })}
-                          scroll={false}
-                          className={`${styles.date}${d.date === date ? ` ${styles.dateOn}` : ""}${
-                            d.closed || d.open === 0 ? ` ${styles.dateOff}` : ""
-                          }${wd === 0 ? ` ${styles.sun}` : wd === 6 ? ` ${styles.sat}` : ""}`}
-                          aria-current={d.date === date ? "date" : undefined}
-                          aria-label={`${formatDayLabel(d.date)}, ${d.closed ? "휴무" : d.open > 0 ? `예약 가능 ${d.open}개` : "마감"}`}
-                        >
-                          <span className={styles.dateDow}>{d.date === clock.date ? "오늘" : WEEKDAY_LABELS[wd]}</span>
-                          <span className={styles.dateNo}>{Number(d.date.slice(8))}</span>
-                          <span className={styles.dateLeft}>{label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <Form action="/micro-saas/book" scroll={false} className={styles.otherDate}>
-                  <input type="hidden" name="service" value={service.id} />
-                  <label className={`${ui.field} ${styles.dateField}`} htmlFor="other-date">
-                    <span className={ui.fieldLabel}>다른 날짜</span>
-                    <input id="other-date" type="date" name="date" min={clock.date} max={lastDay} defaultValue={date} required />
-                  </label>
-                  <button type="submit" className={`${ui.btn} ${ui.line}`}>
-                    보기
-                  </button>
-                </Form>
-
                 {slotGone ? (
                   <p className={ui.warn} role="alert">
                     고르신 시간은 방금 마감되었어요. 다른 시간을 골라 주세요.
                   </p>
                 ) : null}
-
-                {date && availability ? (
-                  <>
-                    <p className={ui.hint} aria-live="polite">
-                      {availability.closedDay
-                        ? `${formatDayLabel(date)}은 휴무일이에요. 다른 날짜를 골라 주세요.`
-                        : availability.openCount > 0
-                          ? `${formatDayLabel(date)} · 예약 가능 ${availability.openCount}개 시간`
-                          : `${formatDayLabel(date)}은 예약 가능한 시간이 없어요. 다른 날짜를 골라 주세요.`}
-                    </p>
-                    {availability.closedDay ? null : (
-                      <ul className={styles.slots} aria-label="예약 가능 시간">
-                        {availability.slots.map((s) => (
-                          <li key={s.minute}>
-                            {s.state === "open" ? (
-                              <Link className={styles.slot} href={slipHref({ service: service.id, date, time: s.minute })} scroll={false}>
-                                {formatMinute(s.minute)}
-                              </Link>
-                            ) : (
-                              <span
-                                className={`${styles.slot} ${styles.slotOff}`}
-                                aria-label={`${formatMinute(s.minute)} ${
-                                  s.state === "past" ? "지난 시간" : s.state === "full" ? "예약 마감" : "영업 종료 전에 끝나지 않음"
-                                }`}
-                              >
-                                {formatMinute(s.minute)}
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </>
-                ) : (
-                  <p className={ui.hint}>앞으로 2주 동안 빈 시간이 없어요. 다른 날짜를 골라 주세요.</p>
-                )}
+                <SlotPicker
+                  slots={slots}
+                  hrefFor={(date, time) => slipHref({ service: service.id, date, time })}
+                  search={{ service: service.id }}
+                  action="/micro-saas/book"
+                />
                 <Link className={`${ui.btn} ${ui.line} ${ui.block}`} href={slipHref({})} scroll={false}>
                   <Icon name="left" />
                   <span>이전</span>
@@ -241,9 +168,7 @@ export function BookingPage({
               </div>
             ) : null}
           </div>
-        </main>
-      </div>
-    </ToastProvider>
+    </BookFrame>
   );
 }
 
@@ -274,7 +199,10 @@ function Receipt({ booking }: { booking: BookingRow }) {
           <dd>{booking.status === "pending" ? "매장 확인 중 (대기)" : booking.status === "confirmed" ? "확정" : "취소됨"}</dd>
         </div>
       </dl>
-      <Link className={`${ui.btn} ${ui.ink} ${ui.block}`} href="/micro-saas/book">
+      <Link className={`${ui.btn} ${ui.ink} ${ui.block}`} href={`/micro-saas/book/${booking.id}`}>
+        예약 확인·변경·취소
+      </Link>
+      <Link className={`${ui.btn} ${ui.line} ${ui.block}`} href="/micro-saas/book">
         새 예약하기
       </Link>
       <Link className={`${ui.btn} ${ui.line} ${ui.block}`} href="/micro-saas">

@@ -1,6 +1,7 @@
 import { and, asc, count, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { UserError } from "@/core/actions";
-import { SLOT_PROBLEM_MESSAGES, checkSlot, type Occupant, type ShopHours } from "../../domain/availability";
+import { SLOT_PROBLEM_MESSAGES, checkOnlineSlot, checkSlot, type Occupant, type ShopHours } from "../../domain/availability";
+import { guestAccess } from "../../domain/guest";
 import { formatMinute, type Clock } from "../../domain/time";
 import type {
   BookingUpdateInput,
@@ -26,6 +27,8 @@ export interface BookingRow {
   customerId: string;
   customerName: string;
   customerPhone: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const rowColumns = {
@@ -39,6 +42,8 @@ const rowColumns = {
   serviceName: bookings.serviceName,
   price: bookings.price,
   memo: bookings.memo,
+  createdAt: bookings.createdAt,
+  updatedAt: bookings.updatedAt,
   customerId: bookings.customerId,
   customerName: customers.name,
   customerPhone: customers.phone,
@@ -232,21 +237,7 @@ export async function createOnlineBooking(
     const shop = await lockShop(tx, workspaceId);
     const service = await serviceSnapshot(tx, workspaceId, input.serviceId);
     if (!service.active) throw new UserError("지금은 예약을 받지 않는 서비스예요. 다른 서비스를 골라 주세요.");
-    const check = checkSlot({
-      date: input.date,
-      startMinute: input.time,
-      durationMinutes: service.durationMinutes,
-      hours: hoursOf(shop),
-      bookings: await occupantsOn(tx, workspaceId, input.date),
-      clock,
-    });
-    if (!check.ok) {
-      throw new SlotUnavailableError(
-        check.problem === "full"
-          ? `방금 ${formatMinute(input.time)} 예약이 마감되었어요. 다른 시간을 골라 주세요.`
-          : SLOT_PROBLEM_MESSAGES[check.problem],
-      );
-    }
+    await requireOnlineSlot(tx, shop, { ...input, durationMinutes: service.durationMinutes }, clock);
     const customerId = await upsertCustomer(tx, workspaceId, { name: input.name, phone: input.phone }, { rename: false });
     const [row] = await tx
       .insert(bookings)
@@ -265,6 +256,71 @@ export async function createOnlineBooking(
       })
       .returning({ id: bookings.id });
     return { id: row.id };
+  });
+}
+
+/** Throws unless a customer may take this slot. The caller holds the shop lock. */
+async function requireOnlineSlot(
+  tx: Db,
+  shop: Shop,
+  slot: { date: string; time: number; durationMinutes: number; excludeId?: string },
+  clock: Clock,
+): Promise<void> {
+  const check = checkOnlineSlot({
+    date: slot.date,
+    startMinute: slot.time,
+    durationMinutes: slot.durationMinutes,
+    hours: hoursOf(shop),
+    bookings: await occupantsOn(tx, shop.workspaceId, slot.date),
+    clock,
+    excludeId: slot.excludeId,
+  });
+  if (check.ok) return;
+  throw new SlotUnavailableError(
+    check.problem === "full"
+      ? `방금 ${formatMinute(slot.time)} 예약이 마감되었어요. 다른 시간을 골라 주세요.`
+      : SLOT_PROBLEM_MESSAGES[check.problem],
+  );
+}
+
+/** The customer's booking under the shop lock, or an error saying why it can no longer be changed. */
+async function changeableGuestBooking(tx: Db, workspaceId: string, id: string, clock: Clock) {
+  const shop = await lockShop(tx, workspaceId);
+  const booking = await findBooking(tx, workspaceId, id);
+  if (!booking) throw new UserError("예약을 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.");
+  const access = guestAccess(booking, shop.cancelPolicy, clock);
+  if (!access.ok) throw new UserError(access.message);
+  return { shop, booking };
+}
+
+/** The customer moves their own booking. It returns to 대기, because the owner has not seen the new time. */
+export async function moveGuestBooking(
+  db: Db,
+  workspaceId: string,
+  input: { id: string; date: string; time: number },
+  clock: Clock,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { shop, booking } = await changeableGuestBooking(tx, workspaceId, input.id, clock);
+    if (booking.date === input.date && booking.startMinute === input.time) {
+      throw new SlotUnavailableError("지금 예약과 같은 시간이에요. 다른 시간을 골라 주세요.");
+    }
+    await requireOnlineSlot(tx, shop, { ...input, durationMinutes: booking.durationMinutes, excludeId: booking.id }, clock);
+    await tx
+      .update(bookings)
+      .set({ date: input.date, startMinute: input.time, status: "pending", updatedAt: new Date() })
+      .where(and(eq(bookings.id, booking.id), eq(bookings.workspaceId, workspaceId)));
+  });
+}
+
+/** The customer cancels their own booking; it stays in the owner's book as 취소. */
+export async function cancelGuestBooking(db: Db, workspaceId: string, id: string, clock: Clock): Promise<void> {
+  await db.transaction(async (tx) => {
+    const { booking } = await changeableGuestBooking(tx, workspaceId, id, clock);
+    await tx
+      .update(bookings)
+      .set({ status: "cancelled", updatedAt: new Date() })
+      .where(and(eq(bookings.id, booking.id), eq(bookings.workspaceId, workspaceId)));
   });
 }
 

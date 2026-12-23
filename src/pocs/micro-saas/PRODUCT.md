@@ -40,6 +40,8 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   adjust shop hours, seats and services in settings.
 - Customer flow: pick a service → pick a date and a free 30-minute slot → leave name and phone → a
   stamped receipt; the booking lands as 대기 (pending) for the owner.
+- After booking, the customer's own page (`/micro-saas/book/<booking id>`) shows the current stamp, adds the
+  visit to their calendar (.ics), and moves or cancels it. A moved booking returns to 대기.
 - Notices go out as KakaoTalk 알림톡 (confirm, reminder, cancel); the app shows previews only.
 - Business hours, closed weekdays, seats (bookings the shop can serve at once) and the service list
   come from the shop's settings; bookable slots are derived from them.
@@ -53,7 +55,10 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   restore it with "데모 데이터 초기화".
 - Bookings occupy their service's duration in 30-minute slots. The public booking page refuses a
   slot that is full, past, outside hours, or on a closed day (checked on the server inside a
-  locked transaction). The owner may knowingly book over a full slot.
+  locked transaction), or more than 60 days ahead. Customers may move or cancel until the deadline written in
+  the shop's own 취소 규정 ("24시간 이전", "이틀 전", "전날 18시", "전날 낮 12시", "당일 취소 불가"); without one, until the
+  visit starts. The settings form shows the deadline it read, or says that it found none. The owner may
+  knowingly book over a full slot.
 - No real 알림톡 sending, no payments, no staff accounts or login.
 - Statuses: 확정 (confirmed), 대기 (pending), 취소 (cancelled). Cancelled bookings stay in the book.
 - Services in the demo: 커트 ₩15,000/30분, 펌 ₩50,000/120분, 염색 ₩40,000/90분, 클리닉 ₩30,000/60분,

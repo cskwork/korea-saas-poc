@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackupControls } from "./BackupControls";
 import { Grommets } from "./Grommets";
 import { MastheadCta, MastheadNav } from "./MastheadNav";
 import { ResetDemo } from "./ResetDemo";
@@ -50,6 +51,7 @@ export function ConsoleShell({
             <span className={styles.aiDot} data-mode={aiMode} aria-hidden="true" />
             {browserDemo ? "AI 초안: 기본 템플릿 (브라우저 데모)" : aiMode === "claude" ? "AI 초안: Claude 연결됨" : "AI 초안: 기본 템플릿 (API 키 없음)"}
           </span>
+          {browserDemo ? <BackupControls /> : null}
           <ResetDemo />
           <a href="/" className={styles.hubLink}>
             10개 서비스 목록으로

@@ -11,6 +11,7 @@ import {
   bookingUpdateSchema,
   customerSchema,
   customerUpdateSchema,
+  guestMoveSchema,
   idSchema,
   onlineBookingSchema,
   ownerBookingSchema,
@@ -23,9 +24,11 @@ import {
 import { planById } from "../domain/plans";
 import { microSaasModule } from "../module";
 import {
+  cancelGuestBooking,
   createOnlineBooking,
   createOwnerBooking,
   deleteBooking,
+  moveGuestBooking,
   setBookingStatus,
   updateBooking,
 } from "./store/bookings";
@@ -85,6 +88,21 @@ export const bookOnlineAction = formAction(onlineBookingSchema, async (input) =>
   const { id } = await createOnlineBooking(db, workspaceId, input, seoulClock());
   refresh();
   redirect(`/micro-saas/book?receipt=${id}`);
+});
+
+/** The customer picks another time for their own booking. */
+export const moveGuestBookingAction = formAction(guestMoveSchema, async (input) => {
+  const { db, workspaceId } = await ctx();
+  await moveGuestBooking(db, workspaceId, input, seoulClock());
+  refresh();
+  redirect(`/micro-saas/book/${input.id}?moved=1`);
+});
+
+export const cancelGuestBookingAction = action(z.object({ id: idSchema }), async ({ id }) => {
+  const { db, workspaceId } = await ctx();
+  await cancelGuestBooking(db, workspaceId, id, seoulClock());
+  refresh();
+  return { message: "예약을 취소했어요." };
 });
 
 export const createCustomerAction = formAction(customerSchema, async (input) => {

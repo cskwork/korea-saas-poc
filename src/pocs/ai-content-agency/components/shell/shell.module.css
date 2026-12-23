@@ -333,6 +333,18 @@
   background: var(--green);
 }
 
+.backup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.backupError {
+  color: var(--red-ink);
+  font-weight: 600;
+}
+
 .hubLink {
   display: inline-flex;
   align-items: center;

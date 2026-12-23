@@ -26,13 +26,16 @@
 }
 
 .headlineText mark {
-  background: linear-gradient(transparent 12%, var(--yellow) 12%, var(--yellow) 88%, transparent 88%);
+  /* A solid box: Do Hyeon sits high in its line, so a band cut from the line box misses the glyph tops. */
+  display: inline-block;
+  padding: 0.08em 0.14em 0.04em;
+  background: var(--yellow);
   color: inherit;
-  padding: 0 0.12em;
+  line-height: 1;
 }
 
 .headlineText mark[data-tone="late"] {
-  background: linear-gradient(transparent 12%, var(--red-ink) 12%, var(--red-ink) 88%, transparent 88%);
+  background: var(--red-ink);
   color: #fff;
 }
 

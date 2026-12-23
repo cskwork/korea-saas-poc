@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { StorageNotice } from "@/core/modules/StorageNotice";
 import { ModuleShell } from "@/pocs/affiliate-marketing/components/shell/ModuleShell";
 import { meta } from "@/pocs/affiliate-marketing/meta";
+import { affiliateMarketing } from "@/pocs/affiliate-marketing/module";
 
 export const metadata: Metadata = {
   title: { default: `${meta.name} — ${meta.tagline}`, template: `%s · ${meta.name}` },
@@ -10,5 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default function AffiliateMarketingLayout({ children }: { children: React.ReactNode }) {
-  return <ModuleShell>{children}</ModuleShell>;
+  return (
+    <>
+      <StorageNotice module={affiliateMarketing} />
+      <ModuleShell>{children}</ModuleShell>
+    </>
+  );
 }
