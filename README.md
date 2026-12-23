@@ -110,7 +110,7 @@ npm run build && npm run test:e2e   # Playwright 스모크 (desktop + mobile)
 참고: 같은 날 부하가 높은 로컬 macOS에서는 `demo/database.test.ts`(파일 PGlite를 닫고 다시 여는 테스트)가 30초 제한을 넘겨
 539 통과 / 1 실패로 끝난 실행이 있었습니다. 같은 기기의 앞선 실행과 CI에서는 통과했습니다.
 
-글품만 돌리려면 `npx vitest run src/pocs/ai-content-agency` (파일 7개, 테스트 58개)입니다. 브라우저 DB의 핵심 동작은
+글품만 돌리려면 `npx vitest run src/pocs/ai-content-agency` (파일 8개, 테스트 60개)입니다. 브라우저 DB의 핵심 동작은
 `demo/database.test.ts`(마이그레이션 1회 적용, 다시 연 뒤 데이터·버전·납품 잠금 유지, 다른 워크스페이스에서 안 보임)와
 `demo/actions.test.ts`(동기화가 끝나기 전에는 성공 표시·이동 없음)가 고정합니다.
 
@@ -170,10 +170,15 @@ npm run db:studio            # Drizzle Studio로 데이터 보기 (내장 DB는 
 2. **Storage → Marketplace → Neon**(Postgres)을 연결하면 `DATABASE_URL`이 자동으로 들어갑니다.
    빌드가 마이그레이션을 먼저 적용한 뒤 앱을 빌드합니다.
 3. Environment Variables에 `CRON_SECRET`(임의의 긴 문자열)과, 원하면 `ANTHROPIC_API_KEY`를 추가합니다.
-4. 배포 후 `https://<도메인>/api/health`에서 `"driver": "postgres"`를 확인합니다.
+4. 배포 후 `https://<도메인>/api/health`에서 `"driver": "postgres"`와 `"writable": true`를 확인합니다. `status`가 `degraded`이면
+   DB가 연결은 되지만 요청을 처리하지 못하는 상태이고, `errorCode`에 Postgres 오류 코드가 나옵니다.
 
 DB를 연결하지 않아도 배포는 동작합니다. 이 경우 서버 모듈은 인스턴스 메모리의 PGlite를 쓰므로 데이터가 일시적이며,
 헬스 체크의 `persistent`가 `false`로 표시됩니다. 글품 데이터는 이와 상관없이 방문자 브라우저에 남습니다.
+
+DB가 연결되어 있어도 저장 공간 부족, 마이그레이션 누락, 접속 장애처럼 요청을 처리할 수 없는 상태가 되면 서버 모듈은 오류 화면 대신
+인스턴스 메모리의 임시 데이터로 계속 열리고, 화면 위에 "임시 데이터로 보여 드리고 있어요" 안내를 표시합니다. 5분마다 원래 DB를 다시
+확인합니다. 임시 데이터는 인스턴스마다 따로 있으므로, 원인은 반드시 헬스 체크로 확인하고 고쳐야 합니다.
 
 ## 구조
 
@@ -191,7 +196,8 @@ src/pocs/ai-content-agency/demo/       글품 브라우저 데모 (DB 수명, �
 
 - 글품 브라우저 DB는 스키마 버전 `1`만 압니다. 이미 만들어진 방문자 DB에는 이후 바뀐 마이그레이션이 적용되지 않으므로,
   글품 스키마를 바꾸려면 `demo/database.ts`의 버전 처리를 먼저 넓혀야 합니다.
-- 같은 브라우저에서 글품 탭은 하나만 쓸 수 있습니다(두 번째 탭은 오류). 기기 간 동기화나 서버 백업은 없습니다.
+- 같은 브라우저에서 글품 탭은 하나만 쓸 수 있습니다(두 번째 탭은 오류). 기기 간 동기화나 서버 백업은 없습니다. 대신 화면 아래의 ‘백업 받기’로
+  전체 데이터를 JSON 파일로 저장하고, 다른 브라우저에서 ‘백업 불러오기’로 되돌릴 수 있습니다.
 - 첫 방문 때 PGlite wasm·data 파일을 내려받습니다. 이 저장소에는 그 크기나 로딩 시간을 잰 수치가 없습니다.
 - 브라우저 데모는 Claude를 부르지 않고 템플릿 시안만 씁니다.
 - 서버 모듈의 테넌시는 애플리케이션의 `workspaceId` 필터에 기대고, Postgres RLS는 쓰지 않습니다.

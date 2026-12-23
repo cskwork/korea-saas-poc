@@ -89,6 +89,9 @@
 }
 
 .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
   padding: var(--s3) 0;
   font-size: var(--t-small);
   border-bottom: 1px solid var(--rule);

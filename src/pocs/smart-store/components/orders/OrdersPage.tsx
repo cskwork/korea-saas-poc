@@ -1,6 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { formatDate, formatKrw, formatNumber, formatRelative, formatTime } from "@/core/format";
 import { formatTrackingNumber } from "../../domain/orders";
 import type { OrderEntry, OrderFilters, StatusCounts } from "../../server/data/orders";
@@ -58,6 +58,12 @@ export function OrdersPage({ rows, total, page, pages, counts, listings, filters
       <PageHead
         title="주문"
         lede="신규주문 → 발주확인 → 배송중 → 배송완료. 들어온 주문을 도매처에 넘기고 송장을 입력하세요. 모든 주문은 샘플이에요."
+        actions={
+          <Link href="/smart-store/orders/purchase" className={clsx(ui.btn, ui.btnPop)}>
+            <ClipboardList size={16} strokeWidth={2} aria-hidden />
+            발주서·송장 한꺼번에
+          </Link>
+        }
       />
       <details className={clsx(ui.slip, styles.testBox)}>
         <summary className={styles.testSummary}>

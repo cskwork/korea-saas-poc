@@ -1,6 +1,6 @@
 import { lt, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb, platformSchema } from "@/core/db";
+import { getPrimaryConnection, platformSchema } from "@/core/db";
 import { env } from "@/core/env";
 import { logger } from "@/core/logger";
 
@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const db = await getDb(platformSchema);
+  // Never the standby: purging is what frees a full primary database.
+  const db = (await getPrimaryConnection()).db(platformSchema);
   const { workspaces } = platformSchema;
   const deleted = await db
     .delete(workspaces)

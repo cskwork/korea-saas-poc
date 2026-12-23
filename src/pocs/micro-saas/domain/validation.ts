@@ -99,6 +99,8 @@ export const onlineBookingSchema = z.object({
 });
 export type OnlineBookingInput = z.infer<typeof onlineBookingSchema>;
 
+export const guestMoveSchema = z.object({ id: idSchema, date: dateSchema, time: slotTimeSchema });
+
 export const customerSchema = z.object({
   name: customerNameSchema,
   phone: phoneSchema,

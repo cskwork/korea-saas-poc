@@ -53,6 +53,7 @@ with "AI가 초안을 쓰고 에이전시가 편집·납품"]**
 - AI generation goes through the platform helper (`@/core/ai`); with no API key, over quota, or on
   failure, a deterministic Korean template writes the draft. The UI must say which one produced it.
 - Drafts keep every version (AI generation, regeneration, manual edit) and can be restored.
+- In the browser demo, the whole workspace can be saved to a file and restored from it (footer: 백업 받기 / 백업 불러오기).
 - Plan selection is recorded per workspace; prices come from the legacy POC: 스타터 29만원/월,
   프로 79만원/월, 엔터프라이즈 맞춤 견적. No payment is processed. **[assumption: 스타터 excludes
   광고 카피, as the legacy table marks it ✕]**

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { StorageNotice } from "@/core/modules/StorageNotice";
 import { ModuleRoot } from "@/pocs/micro-saas/components/world/ModuleRoot";
 import { meta } from "@/pocs/micro-saas/meta";
+import { microSaasModule } from "@/pocs/micro-saas/module";
 
 export const metadata: Metadata = {
   title: { default: meta.name, template: `%s · ${meta.name}` },
@@ -28,5 +30,10 @@ export const viewport: Viewport = {
 };
 
 export default function MicroSaasLayout({ children }: { children: ReactNode }) {
-  return <ModuleRoot>{children}</ModuleRoot>;
+  return (
+    <>
+      <StorageNotice module={microSaasModule} />
+      <ModuleRoot>{children}</ModuleRoot>
+    </>
+  );
 }

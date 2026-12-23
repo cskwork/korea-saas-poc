@@ -8,11 +8,13 @@ import { getModuleContext, resetModuleData } from "@/core/modules/context";
 import { CATEGORIES, SUPPLIER_LABEL } from "../domain/categories";
 import { TITLE_MAX_LENGTH, splitHashtags, splitKeywords } from "../domain/listing-copy";
 import { COURIERS } from "../domain/orders";
+import { TRACKING_SHEET_MAX_LENGTH } from "../domain/tracking-sheet";
 import { smartStore } from "../module";
 import { clearCalculations, deleteCalculation, saveCalculation } from "./data/calculations";
 import { removeSavedKeyword, saveKeyword } from "./data/keywords";
 import { catalogListingDraft, deleteListing, getListing, insertListing, updateListing } from "./data/listings";
 import { advanceOrder, cancelOrder, createTestOrder } from "./data/orders";
+import { confirmOrders, shipFromSheet } from "./data/purchase";
 import { writeListingCopy } from "./copywriter";
 
 const SLUG = "/smart-store";
@@ -207,6 +209,33 @@ export const cancelOrderAction = action(z.object({ id }), async (input) => {
   refresh();
   return { message: "주문을 취소했어요." };
 });
+
+/** One wholesaler's 발주서 is placed: all its orders move to 발주확인 together. */
+export const confirmPurchase = action(z.object({ ids: z.array(id).min(1).max(1_000) }), async ({ ids }) => {
+  const { db, workspaceId } = await getModuleContext(smartStore);
+  const confirmed = await confirmOrders(db, workspaceId, ids);
+  refresh();
+  const skipped = ids.length - confirmed;
+  return {
+    message: `${confirmed}건을 발주 확인했어요. 송장이 나오면 아래에 붙여 넣어 주세요.${skipped > 0 ? ` 이미 처리한 ${skipped}건은 그대로 뒀어요.` : ""}`,
+  };
+});
+
+export const importTracking = formAction(
+  z.object({
+    sheet: z
+      .string()
+      // Not trimmed: a leading tab is a blank first column, and the preview counted it.
+      .refine((text) => text.trim() !== "", { error: "송장 목록을 붙여 넣어 주세요." })
+      .max(TRACKING_SHEET_MAX_LENGTH, { error: "한 번에 넣기에는 너무 길어요. 나눠서 넣어 주세요." }),
+  }),
+  async ({ sheet }) => {
+    const { db, workspaceId } = await getModuleContext(smartStore);
+    const { shipped, skipped } = await shipFromSheet(db, workspaceId, sheet);
+    refresh();
+    return { message: `송장 ${shipped}건을 등록했어요.${skipped > 0 ? ` 문제가 있는 ${skipped}줄은 건너뛰었어요.` : ""}` };
+  },
+);
 
 // ── Margin calculator ─────────────────────────────────────
 

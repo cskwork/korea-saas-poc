@@ -36,9 +36,9 @@ export function OverviewPage({ waiting, counts, week, picks, now }: OverviewProp
         title={headline}
         lede={`${formatMonthDay(now)} · ${shipping}배송 중인 주문 ${counts.shipping}건이 있어요.`}
         actions={
-          <Link href="/smart-store/orders?status=new" className={clsx(ui.btn, ui.btnPop)}>
+          <Link href="/smart-store/orders/purchase" className={clsx(ui.btn, ui.btnPop)}>
             <ReceiptText size={16} strokeWidth={2} aria-hidden />
-            주문 처리하기
+            발주서 모아 보기
           </Link>
         }
       />

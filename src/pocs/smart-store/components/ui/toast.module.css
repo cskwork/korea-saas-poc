@@ -49,7 +49,9 @@
   .region {
     left: 16px;
     right: 16px;
-    bottom: 16px;
+    /* The next button to press is usually near the bottom of a phone screen. */
+    top: 16px;
+    bottom: auto;
     align-items: stretch;
   }
 

@@ -71,6 +71,7 @@ export function BookingDetail({ data }: { data: Detail }) {
         </div>
         <p className={styles.links}>
           <Link href={`/micro-saas/notifications?type=${notice}&booking=${booking.id}`}>이 예약으로 알림톡 미리보기</Link>
+          <Link href={`/micro-saas/book/${booking.id}`}>손님이 보는 예약 화면</Link>
         </p>
       </section>
 

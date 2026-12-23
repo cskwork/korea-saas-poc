@@ -1,5 +1,5 @@
 import type { BookingStatus } from "../db/schema";
-import { SLOT_MINUTES, hasBegun, slotSpan, slotStarts, weekdayOf, type Clock } from "./time";
+import { SLOT_MINUTES, addDays, daysBetween, hasBegun, slotSpan, slotStarts, weekdayOf, type Clock } from "./time";
 
 /**
  * Slot availability. A booking occupies its service's duration rounded up to whole
@@ -91,7 +91,32 @@ export function dayAvailability(input: {
   return { closedDay, slots, openCount: closedDay ? 0 : slots.filter((s) => s.state === "open").length };
 }
 
-export type SlotProblem = "closed-day" | "outside-hours" | "past" | "full";
+/** How far ahead customers can book. */
+export const BOOKING_WINDOW_DAYS = 60;
+
+export interface DateChip {
+  date: string;
+  closed: boolean;
+  open: number;
+}
+
+/** Consecutive days from today with their number of open slots (the booking page's date strip). */
+export function dateStrip(input: {
+  days: number;
+  hours: ShopHours;
+  bookings: readonly (Occupant & { date: string })[];
+  durationMinutes: number;
+  clock: Clock;
+}): DateChip[] {
+  const { days, bookings, ...rest } = input;
+  return Array.from({ length: days }, (_, i) => {
+    const date = addDays(input.clock.date, i);
+    const view = dayAvailability({ ...rest, date, bookings: bookings.filter((b) => b.date === date) });
+    return { date, closed: view.closedDay, open: view.openCount };
+  });
+}
+
+export type SlotProblem = "closed-day" | "outside-hours" | "past" | "full" | "too-far";
 
 export type SlotCheck = { ok: true } | { ok: false; problem: SlotProblem; conflicts: Occupant[] };
 
@@ -120,9 +145,16 @@ export function checkSlot(input: {
   return { ok: true };
 }
 
+/** The customer's rule: everything in `checkSlot`, within the booking window. */
+export function checkOnlineSlot(input: Parameters<typeof checkSlot>[0]): SlotCheck {
+  if (daysBetween(input.clock.date, input.date) > BOOKING_WINDOW_DAYS) return { ok: false, problem: "too-far", conflicts: [] };
+  return checkSlot(input);
+}
+
 export const SLOT_PROBLEM_MESSAGES: Record<SlotProblem, string> = {
   "closed-day": "휴무일이에요.",
   "outside-hours": "영업시간 안에 끝나지 않는 시간이에요.",
   past: "이미 지난 시간이에요.",
   full: "그 시간은 예약이 다 찼어요.",
+  "too-far": `오늘부터 ${BOOKING_WINDOW_DAYS}일 안의 날짜만 예약할 수 있어요.`,
 };

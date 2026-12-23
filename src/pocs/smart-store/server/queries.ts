@@ -9,6 +9,7 @@ import { listCalculations } from "./data/calculations";
 import { getCatalogEntry, listCatalog, topUnlistedItems, type CatalogFilters } from "./data/catalog";
 import { researchKeywords } from "./data/keywords";
 import { countListings, getListing, listListings, sellingListings, type ListingFilters } from "./data/listings";
+import { openPurchaseOrders } from "./data/purchase";
 import { listOrders, orderStatusCounts, waitingOrders, type OrderFilters } from "./data/orders";
 
 /**
@@ -64,6 +65,16 @@ export async function getOrders(filters: OrderFilters) {
 export async function getWaitingCount() {
   const { db, workspaceId } = await context();
   return (await orderStatusCounts(db, workspaceId)).new;
+}
+
+/** Every order a wholesaler still has to send, split by what the seller does next. */
+export async function getPurchaseDesk() {
+  const { db, workspaceId } = await context();
+  const open = await openPurchaseOrders(db, workspaceId);
+  return {
+    toPlace: open.filter((order) => order.status === "new"),
+    toShip: open.filter((order) => order.status === "confirmed"),
+  };
 }
 
 export async function getCalculations() {

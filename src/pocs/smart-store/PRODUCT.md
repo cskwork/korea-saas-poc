@@ -62,6 +62,10 @@ prefixes/suffixes such as 무료배송·당일출고, keyword and hashtag sets),
   deterministic Korean template otherwise, labelled honestly).
 - Listed-product management: price edits, pause/resume (판매중/판매중지), delete.
 - Orders: status workflow, cancel, test-order creation, tracking numbers.
+- 발주서와 송장 (`/smart-store/orders/purchase`): new orders grouped per wholesaler into a purchase sheet (copy or
+  CSV, then confirm together), and tracking numbers pasted or opened from a CSV, checked line by line and
+  registered in one go. A header row decides the columns; without one, a row whose tracking number is missing or
+  ambiguous (phone numbers never count) is refused. Nothing is sent to a wholesaler; the seller passes the sheet on.
 - Margin calculator with the fee table and saved calculation history.
 - Keyword research over seeded keyword data, saved keywords.
 - Sales analytics computed from orders: revenue/order trend, category share, top sellers, KPIs.

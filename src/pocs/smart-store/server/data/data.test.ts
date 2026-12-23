@@ -5,12 +5,14 @@ import { createTestDatabase, type TestDatabase } from "@/core/testing/database";
 import * as schema from "../../db/schema";
 import { HISTORY_DAYS } from "../../db/seed";
 import { templateListingCopy } from "../../domain/listing-copy";
+import { buildPurchaseSheets } from "../../domain/purchase";
 import { smartStore } from "../../module";
 import { getAnalytics } from "./analytics";
 import { clearCalculations, listCalculations, saveCalculation } from "./calculations";
 import { getCatalogEntry, listCatalog, topUnlistedItems } from "./catalog";
 import { researchKeywords, removeSavedKeyword, saveKeyword } from "./keywords";
 import { catalogListingDraft, deleteListing, getListing, insertListing, listListings, updateListing } from "./listings";
+import { confirmOrders, openPurchaseOrders, shipFromSheet } from "./purchase";
 import { advanceOrder, cancelOrder, createTestOrder, listOrders, orderStatusCounts, waitingOrders } from "./orders";
 
 describe("smart-store data (seeded workspace)", () => {
@@ -115,6 +117,30 @@ describe("smart-store data (seeded workspace)", () => {
 
     const [waiting] = await waitingOrders(t.db, t.workspaceId, 1);
     expect((await cancelOrder(t.db, t.workspaceId, waiting.id)).status).toBe("cancelled");
+  });
+
+  it("confirms one wholesaler's orders at once and ships them from a pasted sheet", async () => {
+    const open = await openPurchaseOrders(t.db, t.workspaceId);
+    const sheet = buildPurchaseSheets(open.filter((order) => order.status === "new"))[0];
+    expect(sheet.supplier).not.toBeNull();
+    expect(sheet.orders.every((order) => order.itemCode)).toBe(true);
+    const ids = sheet.orders.map((order) => order.id);
+
+    const before = await orderStatusCounts(t.db, t.workspaceId);
+    const [foreign] = await openPurchaseOrders(t.db, other);
+    expect(await confirmOrders(t.db, t.workspaceId, [...ids, foreign.id])).toBe(ids.length);
+    await expect(confirmOrders(t.db, t.workspaceId, ids)).rejects.toThrow("이미 처리한");
+
+    const [first] = sheet.orders;
+    const text = `${first.orderNo},한진,612345678901\n${foreign.orderNo},한진,612345678902`;
+    expect(await shipFromSheet(t.db, t.workspaceId, text)).toEqual({ shipped: 1, skipped: 1 });
+    await expect(shipFromSheet(t.db, t.workspaceId, text)).rejects.toThrow("등록할 수 있는 송장이 없어요");
+
+    const after = await orderStatusCounts(t.db, t.workspaceId);
+    expect(after.new).toBe(before.new - ids.length);
+    expect(after.confirmed).toBe(before.confirmed + ids.length - 1);
+    expect(after.shipping).toBe(before.shipping + 1);
+    expect((await openPurchaseOrders(t.db, other)).find((order) => order.id === foreign.id)?.status).toBe(foreign.status);
   });
 
   it("filters and paginates orders", async () => {

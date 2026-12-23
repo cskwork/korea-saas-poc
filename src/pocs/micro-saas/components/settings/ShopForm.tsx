@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { idleState, type ActionState } from "@/core/actions";
+import { changeDeadline, deadlineLabel } from "../../domain/cancel-policy";
 import { formatPhone } from "../../domain/phone";
 import { WEEKDAY_LABELS, formatMinute } from "../../domain/time";
 import { updateShopAction } from "../../server/actions";
@@ -39,6 +40,7 @@ export function ShopForm({ shop }: { shop: ShopValues }) {
     return result;
   }, idleState);
   const [phone, setPhone] = useState(shop.phone);
+  const [policy, setPolicy] = useState(shop.cancelPolicy);
 
   return (
     <form action={dispatch} onSubmit={submitKeepingValues(dispatch)} className={styles.form} noValidate>
@@ -144,11 +146,16 @@ export function ShopForm({ shop }: { shop: ShopValues }) {
           name="cancelPolicy"
           rows={2}
           maxLength={80}
-          defaultValue={shop.cancelPolicy}
+          value={policy}
+          onChange={(e) => setPolicy(e.target.value)}
+          aria-describedby={`${id}-policy-reading ${id}-policy-hint`}
           placeholder="예: 변경·취소는 방문 1시간 전까지 가능합니다."
         />
       </Field>
-      <p className={ui.hint}>취소 규정은 예약 확인 알림톡의 마지막 줄로 들어가요.</p>
+      <PolicyReading id={`${id}-policy-reading`} policy={policy} />
+      <p id={`${id}-policy-hint`} className={ui.hint}>
+        취소 규정은 예약 확인 알림톡의 마지막 줄로 들어가고, 손님이 온라인으로 바꾸거나 취소할 수 있는 기한도 여기에서 읽어요.
+      </p>
 
       <div role="status" aria-live="polite">
         {state.status === "error" && !state.fieldErrors ? <p className={ui.formError}>{state.message}</p> : null}
@@ -158,5 +165,23 @@ export function ShopForm({ shop }: { shop: ShopValues }) {
         {pending ? "저장하는 중…" : "매장 정보 저장"}
       </button>
     </form>
+  );
+}
+
+/** What the booking page will enforce, so the owner notices when the sentence was read differently. */
+function PolicyReading({ id, policy }: { id: string; policy: string }) {
+  const deadline = changeDeadline(policy);
+  if (deadline) {
+    return (
+      <p id={id} className={ui.hint}>
+        손님은 <strong>{deadlineLabel(deadline)}까지</strong> 온라인으로 바꾸거나 취소할 수 있어요.
+      </p>
+    );
+  }
+  return (
+    <p id={id} className={policy.trim() ? ui.warn : ui.hint}>
+      {policy.trim() ? "이 문장에서 기한을 찾지 못했어요. " : ""}
+      손님은 방문 시간 직전까지 온라인으로 바꾸거나 취소할 수 있어요. 기한을 두려면 ‘취소는 방문 24시간 전까지’처럼 적어 주세요.
+    </p>
   );
 }

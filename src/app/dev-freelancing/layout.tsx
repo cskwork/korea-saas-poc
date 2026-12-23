@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { StorageNotice } from "@/core/modules/StorageNotice";
 import { ModuleRoot } from "@/pocs/dev-freelancing/components/ModuleRoot";
 import { meta } from "@/pocs/dev-freelancing/meta";
+import { devFreelancing } from "@/pocs/dev-freelancing/module";
 
 export const metadata: Metadata = {
   title: { default: `${meta.name} — ${meta.tagline}`, template: `%s · ${meta.name}` },
@@ -10,5 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default function DevFreelancingLayout({ children }: { children: React.ReactNode }) {
-  return <ModuleRoot>{children}</ModuleRoot>;
+  return (
+    <>
+      <StorageNotice module={devFreelancing} />
+      <ModuleRoot>{children}</ModuleRoot>
+    </>
+  );
 }
