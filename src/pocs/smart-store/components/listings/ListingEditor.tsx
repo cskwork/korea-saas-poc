@@ -14,6 +14,7 @@ import { Notice } from "../ui/Notice";
 import { Slip } from "../ui/Slip";
 import { useToast } from "../ui/Toast";
 import ui from "../ui/ui.module.css";
+import { ListingCheckSlip } from "./ListingCheckSlip";
 import styles from "./listings.module.css";
 import { usePriceDraft } from "./usePriceDraft";
 
@@ -71,6 +72,7 @@ export function ListingEditor({ listing }: { listing: EditableListing }) {
   return (
     <form action={submit} className={styles.editor} noValidate>
       <input type="hidden" name="id" value={listing.id} />
+      <div className={styles.editorMain}>
       <Slip title="상품명과 상세설명" titleId="copy-title">
         <div className={styles.fields}>
           <InputField
@@ -120,6 +122,8 @@ export function ListingEditor({ listing }: { listing: EditableListing }) {
           <div className={clsx(styles.saveBar, styles.mobileOnly)}>{saveButton()}</div>
         </div>
       </Slip>
+      <ListingCheckSlip title={title} description={description} keywords={keywords} hashtags={hashtags} />
+      </div>
 
       <div className={styles.editorSide}>
         <Slip title="가격과 남는 돈" titleId="price-title">

@@ -11,6 +11,7 @@ import { useGeulpumActions } from "../../demo/context";
 import { BannerProof } from "../proof/BannerProof";
 import { buttonClass } from "../ui/buttons";
 import { CopyButton } from "../ui/CopyButton";
+import { DownloadText } from "../ui/DownloadText";
 import { Field, Segmented, describedBy } from "../ui/Field";
 import { Notice } from "../ui/Notice";
 import { PendingLabel } from "../ui/PendingLabel";
@@ -107,6 +108,7 @@ export function DraftWorkbench({
       {meta}
       <div className={styles.toolbar} role="toolbar" aria-label="원고 도구">
         <CopyButton text={composeCopy(draft.title, draft.body)} label="제목과 본문 복사" variant="primary" />
+        <DownloadText title={draft.title} text={composeCopy(draft.title, draft.body)} />
         {deliveredIn ? null : (
           <>
             <button type="button" className={buttonClass("secondary")} aria-pressed={mode === "edit"} onClick={() => toggle("edit")}>

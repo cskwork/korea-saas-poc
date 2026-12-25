@@ -44,7 +44,7 @@ function KeywordTable({
   const max = Math.max(...rows.map((r) => r.monthlyVolume), 1);
   return (
     <div className={ui.tableWrap}>
-      <table className={clsx(ui.table, styles.table)}>
+      <table className={clsx(ui.table, ui.stack, styles.table)}>
         <caption className={ui.visuallyHidden}>{caption}</caption>
         <thead>
           <tr>
@@ -71,7 +71,7 @@ function KeywordTable({
                   {row.keyword}
                 </Link>
               </th>
-              <td className={ui.right}>
+              <td className={ui.right} data-label="월간 검색량">
                 <span className={styles.volume}>
                   {formatNumber(row.monthlyVolume)}
                   <span className={styles.volumeTrack} aria-hidden>
@@ -79,16 +79,16 @@ function KeywordTable({
                   </span>
                 </span>
               </td>
-              <td>
+              <td data-label="경쟁도">
                 <span className={clsx(styles.level, styles[`level_${row.competition}`])}>
                   {COMPETITION_LABEL[row.competition]}
                 </span>
               </td>
-              <td>{TREND_LABEL[row.trend]}</td>
-              <td>
+              <td data-label="트렌드">{TREND_LABEL[row.trend]}</td>
+              <td data-label="추천 점수">
                 <Score stat={row} />
               </td>
-              <td className={styles.saveCell}>
+              <td className={clsx(ui.stackAction, styles.saveCell)}>
                 <SaveKeywordButton keyword={row.keyword} savedId={savedIds.get(row.keyword)} />
               </td>
             </tr>

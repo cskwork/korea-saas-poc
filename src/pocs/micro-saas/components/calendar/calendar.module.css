@@ -190,3 +190,9 @@ a.selected:hover {
     font-size: var(--t-micro);
   }
 }
+
+/* Month grid or list: the two ways into the same book. */
+.views {
+  max-width: 320px;
+  margin-bottom: var(--s5);
+}

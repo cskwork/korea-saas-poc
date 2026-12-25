@@ -80,6 +80,44 @@
   font-weight: 700;
 }
 
+/* Everyone, or the regulars to call back */
+.scope {
+  display: flex;
+  gap: var(--s5);
+  margin-bottom: var(--s2);
+}
+
+.scope a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border-bottom: 2px solid transparent;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.scope a:hover {
+  color: var(--ink);
+}
+
+.scope a[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.scopeNote {
+  padding-bottom: var(--s3);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+.late {
+  color: var(--wait-ink);
+}
+
 /* The card file */
 .list {
   list-style: none;

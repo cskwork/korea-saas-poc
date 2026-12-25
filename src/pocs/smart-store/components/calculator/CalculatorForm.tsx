@@ -11,6 +11,7 @@ import {
   feeRateBp,
   formatFeeRate,
   isCategory,
+  parseFeeRate,
   type Category,
 } from "../../domain/categories";
 import { breakEvenPrice, computeMargin, priceForTargetMargin, projectMonthly } from "../../domain/margin";
@@ -52,6 +53,7 @@ export function CalculatorForm({ initial }: { initial: CalculatorInitial }) {
     quantity: String(initial.quantity),
   });
   const [target, setTarget] = useState("30");
+  const [ownFee, setOwnFee] = useState("");
   const [touched, setTouched] = useState(false);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
@@ -63,6 +65,8 @@ export function CalculatorForm({ initial }: { initial: CalculatorInitial }) {
     () => computeMargin({ price: parseWon(values.price), cost, shipping, feeRateBp: fee }),
     [values.price, cost, shipping, fee],
   );
+  const ownFeeBp = parseFeeRate(ownFee);
+  const own = ownFeeBp !== null && margin.price > 0 ? computeMargin({ ...margin, feeRateBp: ownFeeBp }) : null;
   const monthly = projectMonthly(margin, quantity);
   const targetRate = Math.min(Math.max(parseWon(target), 0), 90) / 100;
   const targetPrice = priceForTargetMargin(cost, shipping, fee, targetRate);
@@ -247,6 +251,39 @@ export function CalculatorForm({ initial }: { initial: CalculatorInitial }) {
             </dd>
           </div>
         </dl>
+        <div className={styles.ownFee}>
+          <InputField
+            id="calc-own-fee"
+            label="내 스토어 수수료율 (%)"
+            type="number"
+            min={0}
+            max={30}
+            step={0.01}
+            numeric
+            value={ownFee}
+            onChange={(event) => setOwnFee(event.target.value)}
+            placeholder="예: 5.5"
+          />
+          <p className={styles.ownFeeResult} aria-live="polite">
+            {own ? (
+              <>
+                내 요율이면 개당 <MarginChip margin={own} /> 남아요. 기준표와 견주면{" "}
+                <strong>
+                  {own.profit === margin.profit
+                    ? "차이가 없어요"
+                    : `${formatNumber(Math.abs(own.profit - margin.profit))}원 ${own.profit > margin.profit ? "많아요" : "적어요"}`}
+                </strong>
+                .
+              </>
+            ) : (
+              "내 요율을 넣으면 같은 가격에서 얼마가 남는지 견줘 드려요."
+            )}
+          </p>
+          <p className={styles.ownFeeNote}>
+            실제 스마트스토어 수수료는 카테고리가 아니라 사업자 매출 등급과 주문이 들어온 경로에 따라 달라져요. 내 요율은
+            스마트스토어센터의 정산 내역에서 확인해 넣어 주세요. 이 값은 계산 기록에 저장하지 않아요.
+          </p>
+        </div>
       </Slip>
     </form>
   );

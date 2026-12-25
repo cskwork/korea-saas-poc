@@ -35,7 +35,7 @@ export function CalcHistory({ entries, now }: { entries: CalculationEntry[]; now
         </EmptyState>
       ) : (
         <div className={ui.tableWrap}>
-          <table className={clsx(ui.table, styles.historyTable)}>
+          <table className={clsx(ui.table, ui.stack, styles.historyTable)}>
             <thead>
               <tr>
                 <th scope="col">메모</th>
@@ -72,17 +72,17 @@ export function CalcHistory({ entries, now }: { entries: CalculationEntry[]; now
                       {entry.label}
                       <span className={ui.muted}>{formatRelative(entry.createdAt, now)}</span>
                     </th>
-                    <td>{categoryLabel(entry.category)}</td>
-                    <td className={ui.right}>{formatNumber(entry.cost)}</td>
-                    <td className={ui.right}>{formatNumber(entry.price)}</td>
-                    <td className={ui.right}>{formatNumber(entry.margin.fee)}</td>
-                    <td className={ui.right}>{formatNumber(entry.shippingCost)}</td>
-                    <td className={clsx(ui.right, styles.historyProfit, loss && ui.loss)}>
+                    <td data-label="카테고리">{categoryLabel(entry.category)}</td>
+                    <td className={ui.right} data-label="매입가">{formatNumber(entry.cost)}</td>
+                    <td className={ui.right} data-label="판매가">{formatNumber(entry.price)}</td>
+                    <td className={ui.right} data-label="수수료">{formatNumber(entry.margin.fee)}</td>
+                    <td className={ui.right} data-label="배송비">{formatNumber(entry.shippingCost)}</td>
+                    <td className={clsx(ui.right, styles.historyProfit, loss && ui.loss)} data-label="남는 돈">
                       {loss ? "−" : ""}
                       {formatNumber(Math.abs(entry.margin.profit))}
                     </td>
-                    <td className={clsx(ui.right, loss && ui.loss)}>{formatPercent(entry.margin.marginRate)}</td>
-                    <td>
+                    <td className={clsx(ui.right, loss && ui.loss)} data-label="마진율">{formatPercent(entry.margin.marginRate)}</td>
+                    <td className={ui.stackAction}>
                       <div className={styles.historyActions}>
                         <Link href={reloadHref(entry)} className={clsx(ui.btn, ui.btnSm)} scroll={false}>
                           불러오기

@@ -93,10 +93,10 @@ export function PlanPoles({ current, used, openKinds }: { current: PlanId; used:
               </span>
             ) : plan.priceWon === null ? (
               <div className={styles.choose}>
+                <PlanChoice plan={id} name={plan.name} variant="quiet" label="데모에서 바로 바꿔 보기" />
                 <a href="#inquiry-title" className={styles.quoteLink}>
                   견적 문의하기
                 </a>
-                <PlanChoice plan={id} name={plan.name} variant="quiet" label="데모에서 바로 바꿔 보기" />
               </div>
             ) : (
               // Moving down is possible but should not be the loudest button on the page.

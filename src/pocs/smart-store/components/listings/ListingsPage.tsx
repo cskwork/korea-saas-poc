@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Plus } from "lucide-react";
 import { formatKrw, formatNumber } from "@/core/format";
 import { categoryLabel } from "../../domain/categories";
+import { countBlanks } from "../../domain/listing-check";
 import type { ListingEntry, ListingFilters } from "../../server/data/listings";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterResults, FilterScope } from "../ui/FilterScope";
@@ -75,6 +76,12 @@ export function ListingsPage({ entries, counts, filters, deleted }: Props) {
                     <p className={styles.rowStats}>
                       주문 {formatNumber(entry.stats.orders)}건 · 판매 {formatNumber(entry.stats.units)}개 · 누적 매출{" "}
                       {formatKrw(entry.stats.revenue)}
+                      {countBlanks(entry.description) > 0 ? (
+                        <span className={styles.blanks}>
+                          {" "}
+                          · 상세설명에 채울 곳 {countBlanks(entry.description)}곳
+                        </span>
+                      ) : null}
                     </p>
                   </div>
                   <dl className={styles.rowPrices}>

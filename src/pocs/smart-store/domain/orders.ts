@@ -30,6 +30,34 @@ export function nextOrderStatus(status: OrderStatus): OrderStatus | null {
   return ORDER_FLOW[index + 1];
 }
 
+export interface TimelineStep {
+  status: OrderStatus;
+  /** Null while the order has not reached this step. */
+  at: Date | null;
+  current: boolean;
+}
+
+/** The order's way through the workflow; a cancelled order ends where it stopped. */
+export function orderTimeline(order: {
+  status: OrderStatus;
+  orderedAt: Date;
+  confirmedAt: Date | null;
+  shippedAt: Date | null;
+  deliveredAt: Date | null;
+  cancelledAt: Date | null;
+}): TimelineStep[] {
+  const at: Record<OrderStatus, Date | null> = {
+    new: order.orderedAt,
+    confirmed: order.confirmedAt,
+    shipping: order.shippedAt,
+    delivered: order.deliveredAt,
+    cancelled: order.cancelledAt,
+  };
+  const path: readonly OrderStatus[] =
+    order.status === "cancelled" ? [...ORDER_FLOW.filter((status) => at[status]), "cancelled"] : ORDER_FLOW;
+  return path.map((status) => ({ status, at: at[status], current: status === order.status }));
+}
+
 /** An order can be cancelled until the wholesaler has shipped it. */
 export function canCancel(status: OrderStatus): boolean {
   return status === "new" || status === "confirmed";

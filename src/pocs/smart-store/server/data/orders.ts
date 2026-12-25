@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, ne, or, type SQL } from "drizzle-orm";
 import { UserError } from "@/core/actions";
 import { seoulDateKey } from "@/core/format";
 import { listings, orders, type Order } from "../../db/schema";
@@ -43,22 +43,28 @@ export interface OrderFilters {
   page: number;
 }
 
-export async function listOrders(db: SmartStoreDb, workspaceId: string, filters: OrderFilters) {
+function orderConditions(workspaceId: string, filters: Pick<OrderFilters, "status" | "query">) {
   const conditions: SQL[] = [eq(orders.workspaceId, workspaceId)];
   if (filters.status) conditions.push(eq(orders.status, filters.status));
   const query = filters.query?.trim();
   if (query) {
     const pattern = containsPattern(query);
+    // Order and tracking numbers are stored bare; the CSV and purchase order write them with hyphens.
+    const number = /^\d[\d-]*$/.test(query) ? containsPattern(query.replaceAll("-", "")) : pattern;
     conditions.push(
       or(
         ilike(orders.productName, pattern),
         ilike(orders.customerName, pattern),
-        ilike(orders.orderNo, pattern),
-        ilike(orders.trackingNumber, pattern),
+        ilike(orders.orderNo, number),
+        ilike(orders.trackingNumber, number),
       )!,
     );
   }
-  const where = and(...conditions);
+  return and(...conditions);
+}
+
+export async function listOrders(db: SmartStoreDb, workspaceId: string, filters: OrderFilters) {
+  const where = orderConditions(workspaceId, filters);
   const [{ total }] = await db.select({ total: count() }).from(orders).where(where);
   const pages = Math.max(1, Math.ceil(Number(total) / PAGE_SIZE));
   const page = Math.min(Math.max(filters.page, 1), pages);
@@ -72,6 +78,39 @@ export async function listOrders(db: SmartStoreDb, workspaceId: string, filters:
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
   return { rows: rows.map(withAmounts), total: Number(total), page, pages };
+}
+
+/** Every order the filters match, newest first (for the CSV download). */
+export async function exportOrders(
+  db: SmartStoreDb,
+  workspaceId: string,
+  filters: Pick<OrderFilters, "status" | "query">,
+): Promise<OrderEntry[]> {
+  const rows = await db
+    .select()
+    .from(orders)
+    .where(orderConditions(workspaceId, filters))
+    .orderBy(desc(orders.orderedAt));
+  return rows.map(withAmounts);
+}
+
+/** One order with the latest other orders for the same product. */
+export async function getOrder(db: SmartStoreDb, workspaceId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.workspaceId, workspaceId), eq(orders.id, id)))
+    .limit(1);
+  if (!row) return null;
+  // Orders outlive their listing; then the product name is what they share.
+  const sameProduct = row.listingId ? eq(orders.listingId, row.listingId) : eq(orders.productName, row.productName);
+  const siblings = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.workspaceId, workspaceId), sameProduct, ne(orders.id, row.id)))
+    .orderBy(desc(orders.orderedAt))
+    .limit(5);
+  return { order: withAmounts(row), siblings: siblings.map(withAmounts) };
 }
 
 /** New orders waiting for 발주 확인, oldest first. */

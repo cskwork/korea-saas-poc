@@ -1,3 +1,4 @@
+import { toCsv } from "@/core/csv";
 import { SUPPLIER_LABEL, type Supplier } from "./categories";
 import type { OrderStatus } from "./orders";
 
@@ -117,7 +118,7 @@ const CSV_HEADER = [
   "주문번호", "도매처", "상품코드", "상품명", "수량", "매입단가", "상품금액", "배송비", "받는분", "지역", "택배사", "송장번호",
 ];
 
-/** One row per parcel. Starts with a BOM so Excel opens the Korean text correctly. */
+/** One row per parcel, with empty 택배사 and 송장번호 columns for the wholesaler to fill in. */
 export function purchaseCsv(orders: readonly PurchaseOrder[]): string {
   const rows = orders.map((order) => [
     formatOrderNo(order.orderNo),
@@ -133,14 +134,7 @@ export function purchaseCsv(orders: readonly PurchaseOrder[]): string {
     "",
     "",
   ]);
-  return `\uFEFF${[CSV_HEADER, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
-}
-
-/** Quotes where needed, and defuses text a spreadsheet would run as a formula. */
-function csvCell(value: string | number): string {
-  if (typeof value === "number") return String(value);
-  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  return toCsv([CSV_HEADER, ...rows]);
 }
 
 /**

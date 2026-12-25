@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { CustomerSort } from "../../server/store/customers";
+import { customerListQuery, type CustomerSort } from "../../domain/customer-list";
 import { Icon } from "../world/Icon";
 import ui from "../world/ui.module.css";
 import styles from "./customers.module.css";
@@ -14,21 +14,18 @@ const SORTS: { value: CustomerSort; label: string }[] = [
 ];
 
 /**
- * Live search by name or phone digits, kept in the URL (?q=&sort=) so the list is
+ * Live search by name or phone digits, kept in the URL (?q=&sort=&due=) so the list is
  * server-rendered, shareable and survives a refresh. Works as a plain GET form without JS.
  */
-export function CustomerSearch({ query, sort, count }: { query: string; sort: CustomerSort; count: string }) {
+export function CustomerSearch({ query, sort, due, count }: { query: string; sort: CustomerSort; due: boolean; count: string }) {
   const router = useRouter();
   const [value, setValue] = useState(query);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const navigate = (q: string, s: CustomerSort) => {
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    if (s !== "visits") params.set("sort", s);
-    const search = params.toString();
-    startTransition(() => router.replace(`/micro-saas/customers${search ? `?${search}` : ""}`, { scroll: false }));
+    const search = customerListQuery({ query: q.trim(), sort: s, due });
+    startTransition(() => router.replace(`/micro-saas/customers${search}`, { scroll: false }));
   };
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -67,6 +64,7 @@ export function CustomerSearch({ query, sort, count }: { query: string; sort: Cu
           {count}
         </span>
       </div>
+      {due ? <input type="hidden" name="due" value="1" /> : null}
       <label className={styles.sort}>
         <span className={ui.visuallyHidden}>정렬</span>
         <select

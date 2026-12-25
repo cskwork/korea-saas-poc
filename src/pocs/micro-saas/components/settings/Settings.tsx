@@ -74,6 +74,12 @@ export function Settings({ data }: { data: Data }) {
               </Link>
             </li>
             <li>
+              <Link href="/micro-saas/stats">
+                <span>월 결산</span>
+                <Icon name="right" />
+              </Link>
+            </li>
+            <li>
               <Link href="/micro-saas/book">
                 <span>손님이 보는 예약 페이지</span>
                 <Icon name="right" />

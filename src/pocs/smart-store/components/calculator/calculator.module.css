@@ -71,7 +71,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr);
   gap: 0;
-  margin: 0;
+  margin: 20px 0 0;
   border-top: 1.5px dashed var(--rule-strong);
   font-variant-numeric: tabular-nums;
 }
@@ -80,7 +80,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 20px 16px;
+  padding: 12px 12px 16px 0;
 }
 
 .monthly .monthlyHead {
@@ -122,6 +122,28 @@
     font-size: var(--step--1);
     font-weight: 700;
   }
+}
+
+/* ── The seller's own fee rate next to the tool's table ── */
+
+.ownFee {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 8px 20px;
+  align-items: center;
+  padding: 16px 0 0;
+  border-top: 1.5px dashed var(--rule-strong);
+}
+
+.ownFeeResult {
+  font-size: var(--step--1);
+}
+
+.ownFeeNote {
+  grid-column: 1 / -1;
+  max-width: 72ch;
+  font-size: var(--step--2);
+  color: var(--ink-2);
 }
 
 .lossText,
@@ -237,8 +259,10 @@
   margin-top: 24px;
 }
 
-.historyTable {
-  min-width: 760px;
+@media (min-width: 721px) {
+  .historyTable {
+    min-width: 760px;
+  }
 }
 
 .historyLabel span {
@@ -282,12 +306,17 @@
 }
 
 @media (max-width: 520px) {
+  .ownFee {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0 0;
+  }
+
   .pair,
   .target {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .monthly > div {
-    padding: 10px 16px 12px;
+    padding: 10px 12px 12px 0;
   }
 }

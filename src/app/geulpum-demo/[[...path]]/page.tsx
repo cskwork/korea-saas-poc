@@ -8,7 +8,6 @@ import { DemoRenderer, type DemoRoute } from "@/pocs/ai-content-agency/demo/rend
  */
 
 type Params = Promise<{ path?: string[] }>;
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function matchRoute(path: string[] = []): DemoRoute | null {
   const [section, id, sub, ...rest] = path;
@@ -25,7 +24,14 @@ function matchRoute(path: string[] = []): DemoRoute | null {
     return id ? { name: "draft", id } : { name: "drafts" };
   }
   if (id) return null;
-  if (section === "write" || section === "portfolio" || section === "pricing") return { name: section };
+  if (
+    section === "write" ||
+    section === "portfolio" ||
+    section === "pricing" ||
+    section === "clients" ||
+    section === "report"
+  )
+    return { name: section };
   return null;
 }
 
@@ -55,6 +61,14 @@ const METADATA: Record<DemoRoute["name"], Metadata> = {
     title: "사례",
     description: "업종별로 모아 본 블로그·상품 설명·광고 카피 작업 사례. 납품한 의뢰를 사례로 올릴 수 있어요.",
   },
+  clients: {
+    title: "고객",
+    description: "고객별로 의뢰와 납품 기록, 자주 쓰는 키워드를 모아 보고 다음 의뢰서를 바로 채워요.",
+  },
+  report: {
+    title: "월간 납품 리포트",
+    description: "한 달 동안 납품한 원고, 분량, 마감 준수를 고객별로 정리해 인쇄해요.",
+  },
   pricing: {
     title: "요금제",
     description:
@@ -67,15 +81,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return route ? METADATA[route.name] : { title: "찾는 페이지가 없어요" };
 }
 
-export default async function GeulpumDemoPage({
-  params,
-  searchParams,
-}: {
-  params: Params;
-  searchParams: SearchParams;
-}) {
-  const [{ path }, search] = await Promise.all([params, searchParams]);
-  const route = matchRoute(path);
+export default async function GeulpumDemoPage({ params }: { params: Params }) {
+  const route = matchRoute((await params).path);
   if (!route) notFound();
-  return <DemoRenderer route={route} search={search} />;
+  return <DemoRenderer route={route} />;
 }

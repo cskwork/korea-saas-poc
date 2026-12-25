@@ -126,6 +126,83 @@
   align-items: start;
 }
 
+.editorMain {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.checks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.checks svg {
+  margin-top: 4px;
+}
+
+.check_fix {
+  font-weight: 700;
+}
+
+.check_fix svg {
+  color: var(--loss);
+}
+
+.check_ok {
+  color: var(--ink-2);
+}
+
+.copyRow {
+  margin-top: 16px;
+}
+
+.checkNote {
+  max-width: 68ch;
+  margin-top: 12px;
+  font-size: var(--step--2);
+  color: var(--ink-2);
+}
+
+.blanks {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.outcome {
+  margin: 0;
+}
+
+.outcome > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.outcome > div:last-child {
+  border-bottom: 0;
+}
+
+.outcome dt {
+  font-size: var(--step--2);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.outcome dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
 .editorSide {
   position: sticky;
   top: 24px;
@@ -216,6 +293,11 @@
   .editorSide {
     position: static;
     order: -1;
+  }
+
+  /* A new listing starts with the form; its previews follow what is typed. */
+  .newListing .editorSide {
+    order: 0;
   }
 }
 

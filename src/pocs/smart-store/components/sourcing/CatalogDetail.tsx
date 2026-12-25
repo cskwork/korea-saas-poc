@@ -1,22 +1,21 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { ArrowLeft, Calculator } from "lucide-react";
-import { formatNumber, formatPercent } from "@/core/format";
+import { formatNumber } from "@/core/format";
 import { SUPPLIER_LABEL, categoryLabel } from "../../domain/categories";
-import { breakEvenPrice, computeMargin, priceForTargetMargin } from "../../domain/margin";
+import { wholesalerChecks } from "../../domain/listing-copy";
+import { breakEvenPrice } from "../../domain/margin";
 import type { CatalogEntry } from "../../server/data/catalog";
 import { ListItemButton } from "../listings/ListItemButton";
-import { HangTag } from "../ui/HangTag";
-import { MarginReceipt } from "../ui/MarginReceipt";
+import { HangTag, MarginChip } from "../ui/HangTag";
 import { PageHead } from "../ui/PageHead";
 import { Slip } from "../ui/Slip";
 import { StatusChip } from "../ui/StatusChip";
 import ui from "../ui/ui.module.css";
 import styles from "./detail.module.css";
+import { PriceTester } from "./PriceTester";
 
-const TARGETS = [0.2, 0.3, 0.4];
-
-export function CatalogDetail({ entry }: { entry: CatalogEntry }) {
+export function CatalogDetail({ entry, similar }: { entry: CatalogEntry; similar: CatalogEntry[] }) {
   const { margin } = entry;
   const breakEven = breakEvenPrice(entry.wholesalePrice, entry.shippingCost, margin.feeRateBp);
   const calculatorHref = `/smart-store/calculator?${new URLSearchParams({
@@ -60,61 +59,105 @@ export function CatalogDetail({ entry }: { entry: CatalogEntry }) {
         </div>
 
         <Slip title="남는 돈 계산" titleId="receipt-title">
-          <MarginReceipt margin={margin} priceLabel="권장 판매가" />
-          <dl className={styles.facts}>
-            <div>
-              <dt>손익분기 판매가</dt>
-              <dd>{formatNumber(breakEven)}원</dd>
-            </div>
-            {TARGETS.map((target) => {
-              const price = priceForTargetMargin(entry.wholesalePrice, entry.shippingCost, margin.feeRateBp, target);
-              const reached = price
-                ? computeMargin({
-                    price,
-                    cost: entry.wholesalePrice,
-                    shipping: entry.shippingCost,
-                    feeRateBp: margin.feeRateBp,
-                  })
-                : null;
-              return (
-                <div key={target}>
-                  <dt>마진 {formatPercent(target, 0)} 판매가</dt>
-                  <dd>
-                    {price && reached ? `${formatNumber(price)}원 (남는 돈 ${formatNumber(reached.profit)}원)` : "불가"}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+          <PriceTester suggested={margin} category={entry.category} breakEven={breakEven} />
         </Slip>
 
-        <Slip title="도매처 정보" titleId="facts-title">
-          <dl className={styles.facts}>
-            <div>
-              <dt>도매처</dt>
-              <dd>
-                {SUPPLIER_LABEL[entry.supplier]} · {entry.code}
-              </dd>
-            </div>
-            <div>
-              <dt>옵션</dt>
-              <dd>{entry.options ?? "없음"}</dd>
-            </div>
-            <div>
-              <dt>출고</dt>
-              <dd>결제 후 {entry.leadDays}영업일 이내</dd>
-            </div>
-            <div>
-              <dt>도매처 재고</dt>
-              <dd>{formatNumber(entry.stock)}개</dd>
-            </div>
-            <div>
-              <dt>배송비(셀러 부담)</dt>
-              <dd>{entry.shippingCost ? `${formatNumber(entry.shippingCost)}원` : "무료"}</dd>
-            </div>
-          </dl>
-        </Slip>
+        <div className={styles.sideColumn}>
+          <Slip title="도매처 정보" titleId="facts-title">
+            <dl className={styles.facts}>
+              <div>
+                <dt>도매처</dt>
+                <dd>
+                  {SUPPLIER_LABEL[entry.supplier]} · {entry.code}
+                </dd>
+              </div>
+              <div>
+                <dt>옵션</dt>
+                <dd>{entry.options ?? "없음"}</dd>
+              </div>
+              <div>
+                <dt>출고</dt>
+                <dd>결제 후 {entry.leadDays}영업일 이내</dd>
+              </div>
+              <div>
+                <dt>도매처 재고</dt>
+                <dd>{formatNumber(entry.stock)}개</dd>
+              </div>
+              <div>
+                <dt>배송비(셀러 부담)</dt>
+                <dd>{entry.shippingCost ? `${formatNumber(entry.shippingCost)}원` : "무료"}</dd>
+              </div>
+            </dl>
+          </Slip>
+          <Slip title="등록 전에 확인할 것" titleId="checks-title">
+            <p className={styles.checksLead}>
+              도매처 상세페이지에서 아래 내용을 확인해 두면 상세설명을 바로 채울 수 있어요.
+            </p>
+            <ul className={styles.checks}>
+              {wholesalerChecks(entry.category).map((check) => (
+                <li key={check}>{check}</li>
+              ))}
+            </ul>
+          </Slip>
+        </div>
       </div>
+
+      {similar.length > 0 ? (
+        <Slip
+          title={`${categoryLabel(entry.category)} 상품과 비교`}
+          titleId="similar-title"
+          meta="마진율 높은 순"
+          flush
+          className={styles.similar}
+        >
+          <div className={ui.tableWrap}>
+            <table className={clsx(ui.table, ui.stack)}>
+              <thead>
+                <tr>
+                  <th scope="col">상품</th>
+                  <th scope="col" className={ui.right}>
+                    매입가
+                  </th>
+                  <th scope="col" className={ui.right}>
+                    권장 판매가
+                  </th>
+                  <th scope="col" className={ui.right}>
+                    출고
+                  </th>
+                  <th scope="col" className={ui.right}>
+                    남는 돈
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[entry, ...similar].map((item) => (
+                  <tr key={item.id} className={item.id === entry.id ? styles.self : undefined}>
+                    <th scope="row">
+                      {item.id === entry.id ? (
+                        <>{item.name} (지금 보는 상품)</>
+                      ) : (
+                        <Link href={`/smart-store/sourcing/${item.id}`}>{item.name}</Link>
+                      )}
+                    </th>
+                    <td className={ui.right} data-label="매입가">
+                      {formatNumber(item.wholesalePrice)}
+                    </td>
+                    <td className={ui.right} data-label="권장 판매가">
+                      {formatNumber(item.suggestedPrice)}
+                    </td>
+                    <td className={ui.right} data-label="출고">
+                      {item.leadDays}영업일
+                    </td>
+                    <td className={ui.right} data-label="남는 돈">
+                      <MarginChip margin={item.margin} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Slip>
+      ) : null}
     </>
   );
 }

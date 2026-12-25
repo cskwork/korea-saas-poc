@@ -46,6 +46,52 @@
   box-shadow: none;
 }
 
+.examples h2 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.examples ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.examples button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  background: var(--vinyl);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.examples button:hover {
+  background: var(--cobalt-wash);
+}
+
+.examples button > :first-child {
+  flex: none;
+  margin-top: 6px;
+}
+
+.examples strong {
+  display: block;
+}
+
+.examples strong + span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
 .tips {
   display: grid;
   gap: 10px;
@@ -287,6 +333,90 @@
 
 .previewDocument {
   margin-top: 20px;
+}
+
+/* 검수 점검 */
+.review {
+  border-top-color: var(--cobalt);
+}
+
+.checks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.checks svg {
+  margin-top: 3px;
+}
+
+.checks [data-state="fix"] {
+  font-weight: 700;
+}
+
+.checks [data-state="fix"] svg {
+  color: var(--red);
+}
+
+.checks [data-state="look"] svg {
+  color: var(--cobalt);
+}
+
+.checks [data-state="ok"] {
+  color: var(--ink-3);
+}
+
+.checks span {
+  overflow-wrap: anywhere;
+}
+
+/* 바뀐 곳: an editor's red pen on the earlier version */
+.meta + .previewBar {
+  margin-top: 12px;
+}
+
+.compare {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+.compareTitle {
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--steel-1);
+  font-weight: 700;
+}
+
+.compare ins {
+  background: #dff3e7;
+  color: #00572f;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.compare del {
+  color: var(--red-ink);
+}
+
+.compare .headMark {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 /* character count */

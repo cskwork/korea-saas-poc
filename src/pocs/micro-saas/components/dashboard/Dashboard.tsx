@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { getDashboard } from "../../server/queries";
 import { formatDayLabel, formatMinute } from "../../domain/time";
 import { NewBookingButton } from "../booking/NewBooking";
@@ -81,7 +82,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
               <>
                 <BookingList rows={pending} clock={clock} />
                 {pendingTotal > pending.length ? (
-                  <p className={styles.more}>외 {pendingTotal - pending.length}건은 예약 관리에서 날짜별로 볼 수 있어요.</p>
+                  <p className={styles.more}>
+                    <Link href="/micro-saas/bookings?status=pending">대기 {pendingTotal}건 모두 보기</Link>
+                  </p>
                 ) : null}
               </>
             ) : (
@@ -95,6 +98,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
               <p className={ui.sheetNote}>취소 제외 · 월–일</p>
             </div>
             <WeekChart week={week} />
+            <p className={styles.more}>
+              <Link href="/micro-saas/stats">이번 달 결산 보기</Link>
+            </p>
           </section>
         </div>
       </div>

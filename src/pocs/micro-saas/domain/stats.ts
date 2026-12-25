@@ -75,6 +75,7 @@ export interface HistorySummary {
   /** Confirmed bookings whose time has come. */
   visits: number;
   spent: number;
+  firstVisit: string | null;
   lastVisit: string | null;
   cancellations: number;
   next: { date: string; startMinute: number } | null;
@@ -86,10 +87,12 @@ export function summarizeHistory(rows: readonly (TimedRow & { price: number })[]
   const upcoming = rows
     .filter((r) => r.status !== "cancelled" && !hasBegun(r.date, r.startMinute, clock))
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute);
+  const visitDays = done.map((r) => r.date).sort();
   return {
     visits: done.length,
     spent: done.reduce((sum, r) => sum + r.price, 0),
-    lastVisit: done.map((r) => r.date).sort().at(-1) ?? null,
+    firstVisit: visitDays[0] ?? null,
+    lastVisit: visitDays.at(-1) ?? null,
     cancellations: rows.filter((r) => r.status === "cancelled").length,
     next: upcoming[0] ? { date: upcoming[0].date, startMinute: upcoming[0].startMinute } : null,
   };

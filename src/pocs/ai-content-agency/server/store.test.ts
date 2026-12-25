@@ -11,6 +11,7 @@ import { orderInput } from "../domain/inputs";
 import { PLANS } from "../domain/plans";
 import { writeTemplateDraft } from "../domain/templates";
 import { contentAgency } from "../module";
+import { listClientOrders } from "./store/clients";
 import { loadDashboard } from "./store/dashboard";
 import { addVersion, createDraft, deleteDraft, getDraftDetail, linkDraftToOrder, listDrafts, restoreVersion } from "./store/drafts";
 import { createOrder, deleteOrder, findOrder, getOrderDetail, listOrders, moveOrder, updateOrder } from "./store/orders";
@@ -39,6 +40,14 @@ describe("글품 store (PGlite)", () => {
       dueDate: addDays(today, 3),
       ...overrides,
     });
+
+  it("reads every order with what was delivered, for this workspace only", async () => {
+    const orders = await listClientOrders(t.db, t.workspaceId);
+    expect(orders).toHaveLength(SEED_ORDERS.length);
+    for (const order of orders) expect(order.delivered !== null).toBe(order.status === "delivered");
+    expect(orders.find((order) => order.delivered)?.delivered?.characters).toBeGreaterThan(100);
+    expect(await listClientOrders(t.db, crypto.randomUUID())).toEqual([]);
+  });
 
   it("seeds a lived-in workspace: pipeline, drafts with history, cases and a pro plan", async () => {
     const orders = await listOrders(t.db, t.workspaceId);

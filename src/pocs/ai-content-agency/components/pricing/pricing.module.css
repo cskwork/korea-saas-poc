@@ -128,6 +128,11 @@
   font-size: 0.9375rem;
 }
 
+/* The plain-list reset clears list padding, so this rule has to win over it. */
+.pole .features {
+  padding-block: 16px;
+}
+
 .features li {
   display: flex;
   align-items: flex-start;

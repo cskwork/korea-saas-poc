@@ -204,6 +204,7 @@
 @media (max-width: 1023px) {
   .frame {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
 
   .rail {

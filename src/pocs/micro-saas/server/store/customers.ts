@@ -1,23 +1,32 @@
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { UserError } from "@/core/actions";
+import type { CustomerSort } from "../../domain/customer-list";
 import { phoneDigits } from "../../domain/phone";
 import type { Clock } from "../../domain/time";
 import type { CustomerInput } from "../../domain/validation";
 import { bookings, customers, type Customer } from "../../db/schema";
 import type { Db } from "./shop";
 
-export type CustomerSort = "visits" | "recent" | "name";
-
 export interface CustomerListRow {
   id: string;
   name: string;
   phone: string;
   visits: number;
+  firstVisit: string | null;
   lastVisit: string | null;
   nextVisit: string | null;
 }
 
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+export const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+
+/** Name, or at least two phone digits. */
+export function matchesCustomer(query: string) {
+  const digits = phoneDigits(query);
+  return or(
+    ilike(customers.name, likePattern(query)),
+    digits.length >= 2 ? sql`regexp_replace(${customers.phone}, '\\D', '', 'g') like ${`%${digits}%`}` : undefined,
+  );
+}
 
 /** Customers with visit counts from their bookings, filtered by name or phone digits. */
 export async function listCustomers(
@@ -27,13 +36,7 @@ export async function listCustomers(
 ): Promise<CustomerListRow[]> {
   const { clock } = options;
   const query = options.query?.trim() ?? "";
-  const digits = phoneDigits(query);
-  const matches = query
-    ? or(
-        ilike(customers.name, `%${escapeLike(query)}%`),
-        digits.length >= 2 ? sql`regexp_replace(${customers.phone}, '\\D', '', 'g') like ${`%${digits}%`}` : undefined,
-      )
-    : undefined;
+  const matches = query ? matchesCustomer(query) : undefined;
 
   const visited = sql`${bookings.status} = 'confirmed' and (${bookings.date} < ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} <= ${clock.minute}))`;
   const rows = await db
@@ -42,6 +45,7 @@ export async function listCustomers(
       name: customers.name,
       phone: customers.phone,
       visits: sql<number>`count(${bookings.id}) filter (where ${visited})`.mapWith(Number),
+      firstVisit: sql<string | null>`(min(${bookings.date}) filter (where ${visited}))::text`,
       lastVisit: sql<string | null>`(max(${bookings.date}) filter (where ${visited}))::text`,
       nextVisit: sql<
         string | null

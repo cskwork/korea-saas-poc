@@ -20,7 +20,7 @@ export function Pricing({ data }: { data: Data }) {
         <h2>매장 규모에 맞는 요금제</h2>
         <p>
           예약이 늘면 올리고, 한가해지면 내리세요. 언제든 바꿀 수 있어요.{" "}
-          <span className={ui.tag}>POC 기획안 가격</span>
+          <span className={ui.tag}>예시 가격</span>
         </p>
       </div>
 
@@ -44,8 +44,8 @@ export function Pricing({ data }: { data: Data }) {
             <article key={plan.id} className={`${styles.plan}${featured ? ` ${styles.featured}` : ""}`} aria-labelledby={`plan-${plan.id}`}>
               {featured ? (
                 <span className={styles.seal}>
-                  <RoundSeal text="인기" tilt={10} />
-                  <span className={ui.visuallyHidden}>인기 요금제</span>
+                  <RoundSeal text="추천" tilt={10} />
+                  <span className={ui.visuallyHidden}>추천 요금제</span>
                 </span>
               ) : null}
               <h3 id={`plan-${plan.id}`} className={styles.name}>

@@ -612,6 +612,33 @@
   gap: 8px;
 }
 
+.beforeDelivery {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--cobalt-wash);
+  color: var(--cobalt-deep);
+  font-size: 0.875rem;
+}
+
+.beforeDelivery ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: disc;
+}
+
+.beforeDelivery [data-state="fix"] {
+  font-weight: 700;
+  color: var(--red-ink);
+}
+
+.beforeDelivery a {
+  color: inherit;
+  font-weight: 700;
+}
+
 /* ---------------------------------------------------------------- phones */
 
 @media (max-width: 960px) {

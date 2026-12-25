@@ -5,15 +5,15 @@ import { createTestDatabase, type TestDatabase } from "@/core/testing/database";
 import * as schema from "../../db/schema";
 import { HISTORY_DAYS } from "../../db/seed";
 import { templateListingCopy } from "../../domain/listing-copy";
-import { buildPurchaseSheets } from "../../domain/purchase";
+import { buildPurchaseSheets, formatOrderNo } from "../../domain/purchase";
 import { smartStore } from "../../module";
 import { getAnalytics } from "./analytics";
 import { clearCalculations, listCalculations, saveCalculation } from "./calculations";
-import { getCatalogEntry, listCatalog, topUnlistedItems } from "./catalog";
+import { getCatalogEntry, listCatalog, similarItems, topUnlistedItems } from "./catalog";
 import { researchKeywords, removeSavedKeyword, saveKeyword } from "./keywords";
 import { catalogListingDraft, deleteListing, getListing, insertListing, listListings, updateListing } from "./listings";
 import { confirmOrders, openPurchaseOrders, shipFromSheet } from "./purchase";
-import { advanceOrder, cancelOrder, createTestOrder, listOrders, orderStatusCounts, waitingOrders } from "./orders";
+import { advanceOrder, cancelOrder, createTestOrder, exportOrders, getOrder, listOrders, orderStatusCounts, waitingOrders } from "./orders";
 
 describe("smart-store data (seeded workspace)", () => {
   let t: TestDatabase<typeof schema>;
@@ -40,6 +40,27 @@ describe("smart-store data (seeded workspace)", () => {
     expect(listings).toHaveLength(10);
     expect(listings.every((l) => l.title.length <= 50)).toBe(true);
     expect(HISTORY_DAYS).toBe(60);
+  });
+
+  it("opens one order with other orders of the product, never another workspace's", async () => {
+    const { rows, total } = await listOrders(t.db, t.workspaceId, { page: 1 });
+    const detail = await getOrder(t.db, t.workspaceId, rows[0].id);
+    expect(detail?.order.id).toBe(rows[0].id);
+    expect(detail!.siblings.length).toBeLessThanOrEqual(5);
+    expect(detail!.siblings.every((s) => s.id !== rows[0].id && s.listingId === rows[0].listingId)).toBe(true);
+    expect(await getOrder(t.db, other, rows[0].id)).toBeNull();
+
+    const all = await exportOrders(t.db, t.workspaceId, {});
+    expect(all).toHaveLength(total);
+    const cancelled = await exportOrders(t.db, t.workspaceId, { status: "cancelled" });
+    expect(cancelled.every((o) => o.status === "cancelled")).toBe(true);
+  });
+
+  it("compares a catalogue item with others of its category", async () => {
+    const { entries } = await listCatalog(t.db, t.workspaceId, { minMargin: 0, sort: "margin" });
+    const similar = await similarItems(t.db, t.workspaceId, entries[0], 4);
+    expect(similar.length).toBeGreaterThan(0);
+    expect(similar.every((i) => i.category === entries[0].category && i.id !== entries[0].id)).toBe(true);
   });
 
   it("filters the catalogue by supplier, category and minimum margin", async () => {
@@ -153,6 +174,8 @@ describe("smart-store data (seeded workspace)", () => {
     expect(beyond.page).toBe(beyond.pages);
     const byCustomer = await listOrders(t.db, t.workspaceId, { query: page1.rows[0].customerName, page: 1 });
     expect(byCustomer.rows.every((o) => o.customerName === page1.rows[0].customerName)).toBe(true);
+    const asExported = await listOrders(t.db, t.workspaceId, { query: formatOrderNo(page1.rows[0].orderNo), page: 1 });
+    expect(asExported.rows.map((o) => o.id)).toEqual([page1.rows[0].id]);
   });
 
   it("keeps calculation history per workspace", async () => {

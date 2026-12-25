@@ -47,6 +47,9 @@ export const PROMOTIONAL_WORDS = [
   "추천",
 ];
 
+/** Decoration that does not belong in a product name. */
+export const TITLE_SYMBOLS = /[!?~★☆♥*#]/g;
+
 const CATEGORY_TERMS: Record<Category, { keywords: string[]; hashtags: string[] }> = {
   fashion: {
     keywords: ["데일리룩", "코디", "패션"],
@@ -101,9 +104,14 @@ const DESCRIPTION_POINTS: Record<Category, { forWhom: string[]; check: string[] 
   },
 };
 
+/** What the seller has to confirm with the wholesaler before listing this kind of product. */
+export function wholesalerChecks(category: Category): string[] {
+  return DESCRIPTION_POINTS[category].check;
+}
+
 /** Words of a product name, without promotional phrases, brackets or repeats. */
 export function nameTokens(name: string): string[] {
-  const cleaned = name.replace(/[[\](){}<>【】]/g, " ").replace(/[!?~★☆♥*#]/g, " ");
+  const cleaned = name.replace(/[[\](){}<>【】]/g, " ").replace(TITLE_SYMBOLS, " ");
   const seen = new Set<string>();
   const tokens: string[] = [];
   for (const token of cleaned.split(/\s+/)) {

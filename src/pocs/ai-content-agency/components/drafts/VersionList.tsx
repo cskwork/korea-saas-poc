@@ -6,7 +6,7 @@ import { SOURCE_LABEL } from "../ui/Tags";
 import styles from "./drafts.module.css";
 
 /** Every version, newest first, with who wrote it and how its length moved. */
-export function VersionList({ draftId, versions, current, viewing }: { draftId: string; versions: DraftVersionRow[]; current: number; viewing: number }) {
+export function VersionList({ draftId, versions, current, viewing, comparing }: { draftId: string; versions: DraftVersionRow[]; current: number; viewing: number; comparing: boolean }) {
   return (
     <ol className={styles.versions} reversed>
       {versions.map((version, i) => {
@@ -29,6 +29,11 @@ export function VersionList({ draftId, versions, current, viewing }: { draftId: 
               <span>
                 {formatNumber(chars)}자{delta ? ` (${delta > 0 ? "+" : ""}${formatNumber(delta)})` : ""}
               </span>
+              {older && !(comparing && version.version === viewing) ? (
+                <Link href={`/ai-content-agency/drafts/${draftId}?v=${version.version}&compare=1`} scroll={false}>
+                  v{older.version}에서 바뀐 곳
+                </Link>
+              ) : null}
               {version.version !== viewing ? (
                 <Link href={isCurrent ? `/ai-content-agency/drafts/${draftId}` : `/ai-content-agency/drafts/${draftId}?v=${version.version}`} scroll={false}>
                   {isCurrent ? "지금 버전 보기" : "이 버전 보기"}

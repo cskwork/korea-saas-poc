@@ -5,17 +5,93 @@
 
 @media (min-width: 900px) {
   .wrap {
-    grid-template-columns: 320px minmax(0, 400px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
     gap: var(--s10);
     align-items: start;
+  }
+
+  .preview {
+    position: sticky;
+    top: 90px;
+  }
+}
+
+.preview {
+  display: grid;
+  gap: var(--s3);
+  scroll-margin-top: 90px;
+}
+
+/* What to send now: one ruled line per customer, copied one at a time or together. */
+.queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.queue li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.queue li:hover {
+  background: var(--field);
+}
+
+.queueTime {
+  font-weight: 800;
+  font-size: var(--t-time);
+  line-height: 1.2;
+}
+
+.queueDay {
+  display: block;
+  font-size: var(--t-small);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.queueWho {
+  display: grid;
+  min-width: 0;
+}
+
+.queueWho strong {
+  font-weight: 700;
+}
+
+.queueWho span {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+.queueActions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.queueHead {
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .queue li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .queueActions {
+    grid-column: 2;
   }
 }
 
 .side {
   display: grid;
-  gap: var(--s4);
-  max-width: 420px;
-  width: 100%;
+  gap: var(--s8);
+  min-width: 0;
 }
 
 .picker {
@@ -43,10 +119,14 @@
 }
 
 .disclaimer {
-  font-size: var(--t-caption);
-  color: var(--ink-3);
-  border-top: 1px solid var(--rule);
-  padding-top: var(--s3);
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+
+.previewActions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
 }
 
 /* ===== KakaoTalk keeps KakaoTalk's own look ===== */
@@ -54,22 +134,22 @@
 .kakao {
   --kakao-ground: #b2c7d9;
   --kakao-text: #1b1b1b;
-  --kakao-sub: var(--kakao-sub);
-  --kakao-muted: var(--kakao-muted);
+  --kakao-sub: #3f4a55;
+  --kakao-muted: #5b6570;
   --kakao-bubble: #ffffff;
-  --kakao-box: var(--kakao-box);
-  --kakao-void: var(--kakao-void);
-  --kakao-line: var(--kakao-line);
-  --kakao-button-text: var(--kakao-button-text);
-  --kakao-yellow: var(--kakao-yellow);
-  --kakao-yellow-ink: var(--kakao-yellow-ink);
+  --kakao-box: #f4f5f7;
+  --kakao-void: #fdeceb;
+  --kakao-line: #dfe3e8;
+  --kakao-button-text: #525c66;
+  --kakao-yellow: #fee500;
+  --kakao-yellow-ink: #3c1e1e;
   --kakao-font: 0.875rem;
   --kakao-small: 0.875rem;
   --kakao-tiny: 0.6875rem;
 
   width: 100%;
   max-width: 400px;
-  min-height: 480px;
+  min-height: 400px;
   padding: var(--s4);
   background: var(--kakao-ground);
   color: var(--kakao-text);

@@ -21,7 +21,7 @@ export const PLANS: readonly Plan[] = [
     id: "free",
     name: "Free",
     price: 0,
-    summary: "시작하기 좋은 무료 플랜",
+    summary: "이제 막 예약을 받는 매장용",
     monthlyBookings: 30,
     customers: 50,
     features: [
@@ -37,7 +37,7 @@ export const PLANS: readonly Plan[] = [
     id: "pro",
     name: "Pro",
     price: 30_000,
-    summary: "성장하는 매장에 딱 맞는 플랜",
+    summary: "예약이 매일 들어오는 매장용",
     monthlyBookings: null,
     customers: 500,
     features: [

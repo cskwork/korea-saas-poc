@@ -39,7 +39,9 @@ export function WaitingOrders({ orders, total, now }: { orders: OrderEntry[]; to
                     </time>
                   </p>
                   <p className={styles.queueName}>
-                    <span className={styles.queueMark}>{order.productName}</span>
+                    <Link href={`/smart-store/orders/${order.id}`} className={styles.queueMark}>
+                      {order.productName}
+                    </Link>
                   </p>
                   <p className={styles.queueWho}>
                     {order.customerName} · {order.region} · {formatNumber(order.quantity)}개

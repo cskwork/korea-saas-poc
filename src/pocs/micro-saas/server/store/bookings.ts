@@ -1,15 +1,16 @@
-import { and, asc, count, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, lte, min, ne, or, sql, type SQL } from "drizzle-orm";
 import { UserError } from "@/core/actions";
 import { SLOT_PROBLEM_MESSAGES, checkOnlineSlot, checkSlot, type Occupant, type ShopHours } from "../../domain/availability";
+import type { BookingFilter } from "../../domain/booking-filter";
 import { guestAccess } from "../../domain/guest";
-import { formatMinute, type Clock } from "../../domain/time";
+import { daysInMonth, formatMinute, isMonthKey, type Clock } from "../../domain/time";
 import type {
   BookingUpdateInput,
   OnlineBookingInput,
   OwnerBookingInput,
 } from "../../domain/validation";
 import { bookings, customers, type BookingSource, type BookingStatus, type Shop } from "../../db/schema";
-import { upsertCustomer } from "./customers";
+import { likePattern, matchesCustomer, upsertCustomer } from "./customers";
 import { findService, lockShop, type Db } from "./shop";
 
 /** A booking with its customer, as every book and list shows it. */
@@ -74,6 +75,62 @@ export async function bookingsBetween(db: Db, workspaceId: string, from: string,
     .orderBy(asc(bookings.date), asc(bookings.startMinute), asc(bookings.createdAt));
 }
 
+const stillAhead = (clock: Clock) =>
+  sql`(${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} >= ${clock.minute}))`;
+
+function inPeriod(when: BookingFilter["when"], clock: Clock): SQL | undefined {
+  if (when === "upcoming") return stillAhead(clock);
+  if (when === "past") return sql`not ${stillAhead(clock)}`;
+  if (isMonthKey(when)) return and(gte(bookings.date, `${when}-01`), lte(bookings.date, `${when}-${daysInMonth(when)}`));
+  return undefined;
+}
+
+/** The booking list: by period, status, and customer name, phone or service. Upcoming reads forward, the rest backward. */
+export async function searchBookings(
+  db: Db,
+  workspaceId: string,
+  filter: Omit<BookingFilter, "page">,
+  clock: Clock,
+  page: { limit: number; offset?: number },
+): Promise<{ rows: BookingRow[]; total: number }> {
+  const matches = and(
+    eq(bookings.workspaceId, workspaceId),
+    inPeriod(filter.when, clock),
+    filter.status === "any" ? undefined : eq(bookings.status, filter.status),
+    filter.query ? or(matchesCustomer(filter.query), ilike(bookings.serviceName, likePattern(filter.query))) : undefined,
+  );
+  const order = filter.when === "upcoming" ? asc : desc;
+  const [rows, [counted]] = await Promise.all([
+    selectRows(db)
+      .where(matches)
+      .orderBy(order(bookings.date), order(bookings.startMinute), order(bookings.id))
+      .limit(page.limit)
+      .offset(page.offset ?? 0),
+    db
+      .select({ n: count() })
+      .from(bookings)
+      .innerJoin(customers, eq(customers.id, bookings.customerId))
+      .where(matches),
+  ]);
+  return { rows, total: counted?.n ?? 0 };
+}
+
+/** The first day in the book, and each customer's first visit (the month report's baseline). */
+export async function bookOpening(db: Db, workspaceId: string, clock: Clock) {
+  const [[opening], firsts] = await Promise.all([
+    db.select({ since: min(bookings.date) }).from(bookings).where(eq(bookings.workspaceId, workspaceId)),
+    db
+      .select({ customerId: bookings.customerId, date: min(bookings.date) })
+      .from(bookings)
+      .where(and(eq(bookings.workspaceId, workspaceId), eq(bookings.status, "confirmed"), lte(bookings.date, clock.date)))
+      .groupBy(bookings.customerId),
+  ]);
+  return {
+    since: opening?.since ?? null,
+    firstVisits: new Map(firsts.flatMap((row) => (row.date ? [[row.customerId, row.date] as const] : []))),
+  };
+}
+
 /** Pending bookings from now on: the decisions still waiting for a stamp. */
 export async function pendingFrom(db: Db, workspaceId: string, clock: Clock, limit = 8): Promise<BookingRow[]> {
   return selectRows(db)
@@ -81,7 +138,7 @@ export async function pendingFrom(db: Db, workspaceId: string, clock: Clock, lim
       and(
         eq(bookings.workspaceId, workspaceId),
         eq(bookings.status, "pending"),
-        sql`(${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} >= ${clock.minute}))`,
+        stillAhead(clock),
       ),
     )
     .orderBy(asc(bookings.date), asc(bookings.startMinute))
@@ -96,7 +153,7 @@ export async function countPendingFrom(db: Db, workspaceId: string, clock: Clock
       and(
         eq(bookings.workspaceId, workspaceId),
         eq(bookings.status, "pending"),
-        sql`(${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} >= ${clock.minute}))`,
+        stillAhead(clock),
       ),
     );
   return row?.n ?? 0;

@@ -17,7 +17,8 @@ export function param(params: SearchParams, key: string): string | undefined {
 }
 
 function text(params: SearchParams, key: string, max = 60): string | undefined {
-  const value = param(params, key)?.trim();
+  // Postgres text cannot hold a NUL, which a hand-edited address can.
+  const value = param(params, key)?.replaceAll("\0", "").trim();
   return value ? value.slice(0, max) : undefined;
 }
 

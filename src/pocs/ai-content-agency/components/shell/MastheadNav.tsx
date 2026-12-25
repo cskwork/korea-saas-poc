@@ -11,6 +11,7 @@ const ITEMS = [
   { href: `${BASE}/orders`, label: "의뢰 게시대" },
   { href: `${BASE}/write`, label: "시안 쓰기" },
   { href: `${BASE}/drafts`, label: "원고함" },
+  { href: `${BASE}/clients`, label: "고객" },
   { href: `${BASE}/portfolio`, label: "사례" },
   { href: `${BASE}/pricing`, label: "요금제" },
 ] as const;

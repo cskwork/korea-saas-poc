@@ -1,7 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, ClipboardList, Plus } from "lucide-react";
-import { formatDate, formatKrw, formatNumber, formatRelative, formatTime } from "@/core/format";
+import { ChevronLeft, ChevronRight, ClipboardList, Download, Plus } from "lucide-react";
+import { formatDate, formatKrw, formatNumber, formatTime } from "@/core/format";
 import { formatTrackingNumber } from "../../domain/orders";
 import type { OrderEntry, OrderFilters, StatusCounts } from "../../server/data/orders";
 import { PAGE_SIZE } from "../../server/data/shared";
@@ -16,6 +16,7 @@ import { OrderActions } from "./OrderActions";
 import { OrderFiltersBar } from "./OrderFiltersBar";
 import { TestOrderForm } from "./TestOrderForm";
 import styles from "./orders.module.css";
+import { stepNote } from "./stepNote";
 
 interface Props {
   rows: OrderEntry[];
@@ -37,19 +38,9 @@ function pageHref(filters: OrderFilters, page: number) {
   return query ? `/smart-store/orders?${query}` : "/smart-store/orders";
 }
 
-function stepNote(order: OrderEntry, now: Date) {
-  switch (order.status) {
-    case "new":
-      return `${formatRelative(order.orderedAt, now)} 주문 · 도매처에 발주하고 확인을 눌러 주세요`;
-    case "confirmed":
-      return `발주 확인 ${order.confirmedAt ? formatRelative(order.confirmedAt, now) : ""} · 도매처 송장을 입력해 주세요`;
-    case "shipping":
-      return `${order.shippedAt ? formatDate(order.shippedAt, { month: "numeric", day: "numeric" }) : ""} 발송`;
-    case "delivered":
-      return `${order.deliveredAt ? formatDate(order.deliveredAt, { month: "numeric", day: "numeric" }) : ""} 배송 완료`;
-    case "cancelled":
-      return `${order.cancelledAt ? formatDate(order.cancelledAt, { month: "numeric", day: "numeric" }) : ""} 취소됨`;
-  }
+function exportHref({ status, query }: OrderFilters) {
+  const params = new URLSearchParams({ ...(status ? { status } : {}), ...(query ? { q: query } : {}) });
+  return `/smart-store/orders/export${params.size ? `?${params}` : ""}`;
 }
 
 export function OrdersPage({ rows, total, page, pages, counts, listings, filters, now }: Props) {
@@ -82,6 +73,17 @@ export function OrdersPage({ rows, total, page, pages, counts, listings, filters
       <FilterScope>
         <OrderFiltersBar status={filters.status} query={filters.query} counts={counts} />
         <FilterResults>
+          {rows.length > 0 ? (
+            <p className={styles.resultBar}>
+              <span>
+                {filters.status || filters.query ? "조건에 맞는 주문" : "모든 주문"}{" "}
+                <strong>{formatNumber(total)}건</strong>
+              </span>
+              <a href={exportHref(filters)} className={clsx(ui.btn, ui.btnSm)} download>
+                <Download size={14} strokeWidth={2} aria-hidden /> CSV로 받기
+              </a>
+            </p>
+          ) : null}
           <Slip flush>
             {rows.length === 0 ? (
               <EmptyState
@@ -104,7 +106,9 @@ export function OrdersPage({ rows, total, page, pages, counts, listings, filters
                     </div>
                     <div className={styles.orderBody}>
                       <div className={styles.orderMain}>
-                        <p className={styles.orderName}>{order.productName}</p>
+                        <Link href={`/smart-store/orders/${order.id}`} className={styles.orderName}>
+                          {order.productName}
+                        </Link>
                         <p className={styles.orderWho}>
                           {order.customerName} · {order.region} · {formatNumber(order.quantity)}개
                         </p>

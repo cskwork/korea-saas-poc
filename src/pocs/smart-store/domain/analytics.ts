@@ -1,5 +1,5 @@
-import { seoulDateKey } from "@/core/format";
-import type { Category } from "./categories";
+import { formatNumber, formatPercent, seoulDateKey } from "@/core/format";
+import { categoryLabel, type Category } from "./categories";
 import { orderAmounts, type OrderLine, type OrderStatus } from "./orders";
 
 /**
@@ -164,4 +164,34 @@ export function computeAnalytics(orders: readonly AnalyticsOrder[], todayKey: st
     categories,
     topSellers,
   };
+}
+
+/** Sentences that point at the next decision, only where the orders support one. */
+export function readAnalytics({ days, current, categories, topSellers }: Analytics): string[] {
+  if (current.orders === 0) return [];
+  const lines: string[] = [];
+  const best = days.toSorted((a, b) => b.revenue - a.revenue)[0];
+  const [, month, day] = best.date.split("-").map(Number);
+  lines.push(`매출이 가장 컸던 날은 ${month}월 ${day}일이에요(${best.orders}건, ${formatNumber(best.revenue)}원).`);
+
+  const [lead] = categories;
+  if (categories.length > 1) {
+    lines.push(`매출의 ${formatPercent(lead.share, 0)}가 ${categoryLabel(lead.category)}에서 나왔어요.`);
+  }
+
+  if (topSellers.length > 1) {
+    const rate = (seller: TopSeller) => seller.profit / seller.revenue;
+    const thin = topSellers.toSorted((a, b) => rate(a) - rate(b))[0];
+    lines.push(
+      thin.profit < 0
+        ? `많이 판 상품 중 ‘${thin.productName}’ 상품은 팔수록 손해예요. 판매가부터 확인해 주세요.`
+        : `많이 판 상품 중 마진율이 가장 낮은 것은 ‘${thin.productName}’ 상품이에요(${formatPercent(rate(thin), 0)}). 판매가를 올릴 여지가 있는지 확인해 보세요.`,
+    );
+  }
+
+  const received = current.orders + current.cancelled;
+  if (current.cancelled > 0) {
+    lines.push(`들어온 주문 ${received}건 가운데 ${current.cancelled}건이 취소됐어요(${formatPercent(current.cancelled / received)}).`);
+  }
+  return lines;
 }
