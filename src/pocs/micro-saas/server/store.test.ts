@@ -9,12 +9,14 @@ import { ownerBookingSchema, serviceSchema, shopSchema } from "../domain/validat
 import { microSaasModule } from "../module";
 import {
   SlotUnavailableError,
+  bookOpening,
   bookingsOn,
   cancelGuestBooking,
   createOnlineBooking,
   createOwnerBooking,
   findBooking,
   moveGuestBooking,
+  searchBookings,
   setBookingStatus,
   updateBooking,
 } from "./store/bookings";
@@ -195,6 +197,33 @@ describe("micro-saas store (PGlite)", () => {
     await expect(online({ time: 18 * 60, phone: "010-9000-0041" })).resolves.toHaveProperty("id");
     // Another shop's service id cannot be booked here.
     await expect(online({ serviceId: otherCut.id, time: 12 * 60 })).rejects.toThrow("서비스를 찾을 수 없어요");
+  });
+
+  it("lists bookings by period, status and search, page by page, within the shop", async () => {
+    const noon = { date: today, minute: 720 };
+    const find = (filter: { when?: string; status?: "pending" | "cancelled" | "any"; query?: string }, limit = 500, offset = 0) =>
+      searchBookings(t.db, t.workspaceId, { when: "all", status: "any", query: "", ...filter }, noon, { limit, offset });
+    const [all, upcoming, past] = await Promise.all([find({}), find({ when: "upcoming" }), find({ when: "past" })]);
+    expect(upcoming.total + past.total).toBe(all.total);
+    expect(all.rows).toHaveLength(all.total);
+    expect(upcoming.rows.every((b) => b.date > today || (b.date === today && b.startMinute >= 720))).toBe(true);
+
+    const [first, second] = await Promise.all([find({}, 20), find({}, 20, 20)]);
+    expect([...first.rows, ...second.rows].map((b) => b.id)).toEqual(all.rows.slice(0, 40).map((b) => b.id));
+
+    const month = await find({ when: today.slice(0, 7), status: "cancelled" });
+    expect(month.rows.every((b) => b.date.startsWith(today.slice(0, 7)) && b.status === "cancelled")).toBe(true);
+    const cuts = await find({ query: "커트" });
+    expect(cuts.total).toBeGreaterThan(0);
+    expect(cuts.rows.every((b) => b.serviceName.includes("커트"))).toBe(true);
+    expect((await find({ query: "%" })).total).toBe(0);
+  });
+
+  it("knows since when the book runs and each customer's first visit", async () => {
+    const { since, firstVisits } = await bookOpening(t.db, t.workspaceId, { date: today, minute: 0 });
+    expect(since! < today).toBe(true);
+    const [regular] = await listCustomers(t.db, t.workspaceId, { clock: { date: today, minute: 0 } });
+    expect(firstVisits.get(regular.id)).toBe(regular.firstVisit);
   });
 
   it("deletes a customer together with their bookings", async () => {

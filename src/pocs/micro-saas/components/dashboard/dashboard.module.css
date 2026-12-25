@@ -132,6 +132,14 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
 /* ===== Week chart ===== */
 .week {
   padding-top: var(--s4);

@@ -54,6 +54,14 @@ with "AI가 초안을 쓰고 에이전시가 편집·납품"]**
   failure, a deterministic Korean template writes the draft. The UI must say which one produced it.
 - Drafts keep every version (AI generation, regeneration, manual edit) and can be restored.
 - In the browser demo, the whole workspace can be saved to a file and restored from it (footer: 백업 받기 / 백업 불러오기).
+- 고객 (`/clients`) groups orders by the client name on the request; there is no separate client record to keep in
+  step. A client's page starts the next request from the last one (`/orders/new?from=<order id>`).
+- 월간 납품 리포트 (`/report?month=YYYY-MM&client=`) lists one month's deliveries for printing. 프로 and up, as the plan
+  table says; 스타터 gets the way to the plans.
+- 검수 점검 (`domain/review.ts`) runs on the draft page and before delivery: open [확인 필요] marks, search-ad lengths
+  (제목 15자, 설명 45자), wording that needs proof, missing keywords, copied sentences, length. It points at places to
+  look and never blocks a delivery.
+- Any version can be read against the one before it (`?v=N&compare=1`), and copy leaves as clipboard text, .txt or print.
 - Plan selection is recorded per workspace; prices come from the legacy POC: 스타터 29만원/월,
   프로 79만원/월, 엔터프라이즈 맞춤 견적. No payment is processed. **[assumption: 스타터 excludes
   광고 카피, as the legacy table marks it ✕]**

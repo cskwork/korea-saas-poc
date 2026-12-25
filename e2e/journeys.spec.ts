@@ -85,3 +85,106 @@ test("글품: a backup file restores the workspace, and a wrong file changes not
   await page.getByRole("button", { name: "바꾸기" }).click();
   await expect(page.getByText("백업한 내용으로 되돌렸어요.")).toBeVisible();
 });
+
+test("예약잇다: a booking is found by filter, exported and read in the month's report", async ({ page }) => {
+  await page.goto("/micro-saas/bookings");
+  await page.getByRole("combobox", { name: "상태" }).selectOption("pending");
+  await expect(page).toHaveURL(/status=pending/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: /건 엑셀용 CSV 받기/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+
+  await page.getByLabel("예약 검색").fill("없는손님이름");
+  await expect(page.getByRole("link", { name: /조건 지우기|모든 예약|모두 보기/ })).toBeVisible();
+
+  await page.goto("/micro-saas/stats");
+  await page.getByRole("link", { name: "이전 달" }).click();
+  await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
+  await expect(page.getByLabel("이 달 합계")).toBeVisible();
+});
+
+test("예약잇다: the booking search keeps up with someone who pauses while typing", async ({ page }) => {
+  await page.goto("/micro-saas/bookings?when=all");
+  const box = page.getByLabel("예약 검색");
+  await box.click();
+  // Typed key by key: fill() would hide a box that loses focus when the address changes.
+  await page.keyboard.insertText("김");
+  await expect(page).toHaveURL(/q=%EA%B9%80$/);
+  await expect(box).toBeFocused();
+  await page.keyboard.insertText("미영");
+  await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent("김미영")}$`));
+  await expect(box).toHaveValue("김미영");
+  await page.keyboard.press("Backspace");
+  await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent("김미")}$`));
+  await page.keyboard.press("Backspace");
+  await expect(page).toHaveURL(/q=%EA%B9%80$/);
+
+  // A search cleared from outside the box empties it.
+  await box.fill("없는손님이름");
+  await page.getByRole("link", { name: "조건 지우기" }).click();
+  await expect(page).toHaveURL(/bookings$/);
+  await expect(box).toHaveValue("");
+});
+
+test("스마트셀러: an order opens on its own page and moves on from there", async ({ page }) => {
+  await page.goto("/smart-store/orders?status=new");
+  await page
+    .locator('main a[href^="/smart-store/orders/"]:not([href*="purchase"]):not([href*="export"])')
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { name: "이 주문으로 남는 돈" })).toBeVisible();
+  await page.getByRole("button", { name: "발주 확인" }).click();
+  await expect(page.getByRole("button", { name: "발주 확인" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "발주 확인" })).toHaveCount(0);
+});
+
+test("글품: a client's next request starts from the last one, and the month prints as a report", async ({ page }) => {
+  await page.goto("/ai-content-agency/clients");
+  await page.getByRole("link", { name: "스택노트" }).click();
+  await page.getByRole("link", { name: "지난 조건으로 의뢰서 쓰기" }).click();
+  await expect(page.getByLabel(/^상호/)).toHaveValue("스택노트");
+  await page.getByLabel(/^주제/).fill("회의록 도구를 바꿀 때 확인할 것");
+  await page.getByRole("button", { name: /의뢰서 접수|접수하기/ }).click();
+  await expect(page.getByRole("link", { name: "스택노트" })).toBeVisible();
+
+  await page.goto(`/ai-content-agency/clients?name=${encodeURIComponent("스택노트")}`);
+  await expect(page.getByRole("link", { name: "회의록 도구를 바꿀 때 확인할 것" })).toBeVisible();
+  await page.getByRole("link", { name: "납품 리포트" }).click();
+  await expect(page.getByRole("heading", { name: /납품 리포트$/ })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("회의록");
+});
+
+test("글품: a blank request after a repeat one holds nothing of the last client", async ({ page }) => {
+  await page.goto("/ai-content-agency/clients");
+  await page.getByRole("link", { name: "모아일렉" }).click();
+  await page.getByRole("link", { name: "지난 조건으로 의뢰서 쓰기" }).click();
+  await expect(page.getByLabel(/^상호/)).toHaveValue("모아일렉");
+  await page.locator('a[href="/ai-content-agency/orders/new"]').first().click();
+  await expect(page).toHaveURL(/orders\/new$/);
+  await expect(page.getByLabel(/^상호/)).toHaveValue("");
+  await expect(page.getByLabel(/^이메일/)).toHaveValue("");
+  await expect(page.getByLabel(/^키워드/)).toHaveValue("");
+});
+
+test("글품: an editor sees what is left to check and what changed", async ({ page }) => {
+  await page.goto("/ai-content-agency/write");
+  await page.getByRole("button", { name: /원목 접이식 좌식 테이블/ }).click();
+  await page.getByRole("button", { name: "시안 쓰기" }).click();
+  await page.getByRole("link", { name: /원고 열기/ }).click();
+  await expect(page.getByRole("heading", { name: "검수 점검 (v1)" })).toBeVisible();
+  await expect(page.getByText(/표시가 \d+곳 남았어요/)).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "파일로 받기" }).click();
+  expect((await download).suggestedFilename()).toContain("좌식 테이블");
+
+  await page.getByRole("button", { name: "고치기" }).click();
+  await page.locator("textarea").first().fill("원목 접이식 좌식 테이블이에요. 업계 1위 제품이에요.");
+  await page.getByRole("button", { name: /저장/ }).first().click();
+  await expect(page.getByText(/자료가 있어야 하는 표현이에요: 업계 1위/)).toBeVisible();
+  await page.getByRole("link", { name: "v1에서 바뀐 곳" }).click();
+  await expect(page.locator("ins").first()).toBeVisible();
+  await page.getByRole("link", { name: "표시 없이 읽기" }).click();
+  await expect(page.locator("ins")).toHaveCount(0);
+});

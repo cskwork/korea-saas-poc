@@ -29,6 +29,11 @@ interface Candidate {
 /** Status a notice of this type is naturally about. */
 const WANTED: Record<NoticeType, BookingStatus> = { confirm: "confirmed", reminder: "confirmed", cancel: "cancelled" };
 
+/** Whether the notice says what is true of the booking: "취소되었습니다" only for a cancelled one. */
+export function noticeFits(type: NoticeType, status: BookingStatus): boolean {
+  return status === WANTED[type];
+}
+
 /** Bookings that can fill a preview: upcoming ones, soonest first. */
 export function upcomingCandidates<T extends Candidate>(rows: readonly T[], clock: Clock): T[] {
   return rows
@@ -100,4 +105,34 @@ export function composeNotice(type: NoticeType, input: NoticeInput, today: strin
         buttons: ["다시 예약하기"],
       };
   }
+}
+
+/** The notice as plain text, to paste into a chat or text message. */
+export function noticeText(message: KakaoMessage, shopName: string): string {
+  return [
+    `[${shopName}] ${message.title}`,
+    "",
+    ...message.lines,
+    "",
+    ...message.details.map((d) => `${d.label}: ${d.value}`),
+    "",
+    // Plain text has no buttons to point at.
+    message.voided ? "다시 예약을 원하시면 매장으로 연락해 주세요." : message.note,
+  ].join("\n");
+}
+
+/**
+ * Notices worth sending now: reminders for the next day that has confirmed visits, and word to
+ * customers whose upcoming booking was cancelled.
+ */
+export function noticeQueue<T extends Candidate>(
+  rows: readonly T[],
+  clock: Clock,
+): { reminders: { date: string; rows: T[] } | null; cancelled: T[] } {
+  const upcoming = upcomingCandidates(rows, clock);
+  const day = upcoming.find((row) => row.status === "confirmed" && row.date > clock.date)?.date;
+  return {
+    reminders: day ? { date: day, rows: upcoming.filter((row) => row.status === "confirmed" && row.date === day) } : null,
+    cancelled: upcoming.filter((row) => row.status === "cancelled"),
+  };
 }

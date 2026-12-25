@@ -23,6 +23,7 @@ export default async function WritePage({ searchParams }: { searchParams: Search
         lead="조건을 적으면 AI가 첫 시안을 써요. 쓴 시안은 원고함에 v1로 저장되고, 에디터가 고치거나 다시 쓸 때마다 버전이 쌓여요."
       />
       <Generator
+        key={String(order ?? "blank")}
         orders={orders.map(({ id, number, clientName, kind, topic, keywords, tone, length }) => ({
           id,
           number,

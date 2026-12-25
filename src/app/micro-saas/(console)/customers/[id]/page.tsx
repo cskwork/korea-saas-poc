@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { CustomersView } from "@/pocs/micro-saas/components/customers/CustomersView";
+import { parseCustomerList } from "@/pocs/micro-saas/domain/customer-list";
 import { getCustomerDetail, getCustomers } from "@/pocs/micro-saas/server/queries";
-import { readListParams } from "../params";
+import { one, type SearchParams } from "../../search-params";
 
 export const metadata: Metadata = {
   title: "고객 상세",
@@ -14,10 +15,10 @@ export default async function CustomerPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const [{ id }, list] = await Promise.all([params, searchParams]);
-  const { query, sort } = readListParams(list);
+  const [{ id }, raw] = await Promise.all([params, searchParams]);
+  const list = parseCustomerList({ q: one(raw.q), sort: one(raw.sort), due: one(raw.due) });
   const detail = await getCustomerDetail(id);
-  return <CustomersView list={await getCustomers({ query, sort })} query={query} sort={sort} detail={detail} />;
+  return <CustomersView list={await getCustomers(list)} {...list} detail={detail} />;
 }

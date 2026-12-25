@@ -51,6 +51,43 @@ export interface OpenOrderOption {
 
 type Result = GeneratedDraft & { keywords: string[] };
 
+interface Example {
+  kind: ContentKind;
+  topic: string;
+  keywords: string;
+  tone: Tone;
+  length: Length;
+  notes: string;
+}
+
+/** Made-up briefs that show what a good one looks like, one per kind. */
+const EXAMPLES: Example[] = [
+  {
+    kind: "blog",
+    topic: "겨울철 강아지 산책, 발바닥 관리하는 방법",
+    keywords: "강아지 산책, 강아지 발바닥 관리",
+    tone: "friendly",
+    length: "medium",
+    notes: "마지막에 상담 예약 안내를 넣어 주세요.",
+  },
+  {
+    kind: "product",
+    topic: "원목 접이식 좌식 테이블",
+    keywords: "좌식 테이블, 원목 테이블",
+    tone: "professional",
+    length: "medium",
+    notes: "가격은 쓰지 말아 주세요.",
+  },
+  {
+    kind: "ad",
+    topic: "겨울방학 영어 회화 특강",
+    keywords: "겨울방학 특강, 영어 회화",
+    tone: "witty",
+    length: "short",
+    notes: "",
+  },
+];
+
 const idle: ActionState<GeneratedDraft> = { status: "idle" };
 
 /** 시안 쓰기: a brief on the left, the proof unrolling on the right. */
@@ -84,6 +121,17 @@ export function Generator({ orders, initialOrderId, aiMode }: { orders: OpenOrde
     setKeywords(order.keywords.join(", "));
     setTone(order.tone);
     setLength(order.length);
+  };
+
+  const fill = (example: Example) => {
+    setOrderId("");
+    setKind(example.kind);
+    setTopic(example.topic);
+    setKeywords(example.keywords);
+    setTone(example.tone);
+    setLength(example.length);
+    setNotes(example.notes);
+    formRef.current?.querySelector<HTMLInputElement>("[name=topic]")?.focus();
   };
 
   const generate = (event: FormEvent<HTMLFormElement>) => {
@@ -263,8 +311,26 @@ export function Generator({ orders, initialOrderId, aiMode }: { orders: OpenOrde
           <>
             <div className={styles.placeholder}>
               <Grommets className={styles.grommets} />
-              왼쪽 조건을 채우고 시안 쓰기를 누르면, 여기에 시안이 걸려요.
+              조건을 채우고 시안 쓰기를 누르면, 여기에 시안이 걸려요.
             </div>
+            <section className={styles.examples} aria-labelledby="examples-title">
+              <h2 id="examples-title">예시 조건으로 시작하기</h2>
+              <ul role="list">
+                {EXAMPLES.map((example) => (
+                  <li key={example.topic}>
+                    <button type="button" onClick={() => fill(example)}>
+                      <span className={ui.swatch} data-kind={example.kind} aria-hidden="true" />
+                      <span>
+                        <strong>{example.topic}</strong>
+                        <span>
+                          {KIND_LABEL[example.kind]} · {TONE_LABEL[example.tone]} · {example.keywords}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
             <div className={styles.tips}>
               <strong>잘 나오는 조건</strong>
               <ul>

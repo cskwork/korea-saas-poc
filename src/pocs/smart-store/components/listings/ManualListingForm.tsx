@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { LoaderCircle, WandSparkles } from "lucide-react";
 import { idleState } from "@/core/actions";
 import { CATALOG_CATEGORIES, CATEGORY_INFO, formatFeeRate, isCategory, type Category } from "../../domain/categories";
+import { nameTokens, templateListingCopy, wholesalerChecks } from "../../domain/listing-copy";
 import { createManualListing } from "../../server/actions";
 import { InputField, SelectField } from "../ui/Field";
 import { HangTag } from "../ui/HangTag";
@@ -21,10 +22,11 @@ export function ManualListingForm({ writer }: { writer: "claude" | "template" })
   const [category, setCategory] = useState<Category>("living");
   const [name, setName] = useState("");
   const draft = usePriceDraft({ price: 0, cost: 0, shipping: 3000 }, category);
+  const draftCopy = nameTokens(name).length > 0 ? templateListingCopy({ name, category }) : null;
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
   return (
-    <form action={submit} className={styles.editor} noValidate>
+    <form action={submit} className={clsx(styles.editor, styles.newListing)} noValidate>
       <Slip title="상품 정보" titleId="manual-title">
         <div className={styles.fields}>
           <InputField
@@ -115,6 +117,22 @@ export function ManualListingForm({ writer }: { writer: "claude" | "template" })
         </div>
       </Slip>
       <div className={styles.editorSide}>
+        <Slip title="등록하면 이렇게 채워요" titleId="manual-outcome">
+          <dl className={styles.outcome} aria-live="polite">
+            <div>
+              <dt>검색용 상품명{writer === "claude" ? " (기본 템플릿 기준)" : ""}</dt>
+              <dd>{draftCopy ? <strong>{draftCopy.title}</strong> : "도매처 상품명을 넣으면 홍보 문구와 겹치는 단어를 빼요."}</dd>
+            </div>
+            <div>
+              <dt>검색 키워드</dt>
+              <dd>{draftCopy ? draftCopy.keywords.join(", ") : "상품명과 카테고리에서 골라 넣어요."}</dd>
+            </div>
+            <div>
+              <dt>도매처에서 확인해 적을 것</dt>
+              <dd>{wholesalerChecks(category).join(", ")}</dd>
+            </div>
+          </dl>
+        </Slip>
         <Slip title="남는 돈 미리보기" titleId="manual-preview">
           <div className={styles.fields}>
             <div className={styles.tagStage}>

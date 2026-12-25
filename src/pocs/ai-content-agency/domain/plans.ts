@@ -21,6 +21,8 @@ export interface Plan {
   /** Orders per calendar month; null means unlimited. */
   monthlyQuota: number | null;
   kinds: readonly ContentKind[];
+  /** Whether the month's deliveries come as a report for the client. */
+  monthlyReport: boolean;
   audience: string;
   features: PlanFeature[];
 }
@@ -32,14 +34,15 @@ export const PLANS: Record<PlanId, Plan> = {
     priceWon: 290_000,
     monthlyQuota: 10,
     kinds: ["blog", "product"],
+    monthlyReport: false,
     audience: "블로그를 꾸준히 올리고 싶은 소규모 매장",
     features: [
       { label: "월 10건 의뢰", included: true },
       { label: "블로그 포스트·상품 설명", included: true },
       { label: "기본 검색 키워드 반영", included: true },
-      { label: "이메일로 납품", included: true },
+      { label: "인쇄용 납품서", included: true },
       { label: "광고 카피", included: false },
-      { label: "전담 에디터", included: false },
+      { label: "월간 납품 리포트", included: false },
     ],
   },
   pro: {
@@ -48,6 +51,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceWon: 790_000,
     monthlyQuota: 30,
     kinds: ["blog", "product", "ad"],
+    monthlyReport: true,
     audience: "상세페이지와 광고를 함께 돌리는 성장 중인 브랜드",
     features: [
       { label: "월 30건 의뢰", included: true },
@@ -64,6 +68,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceWon: null,
     monthlyQuota: null,
     kinds: ["blog", "product", "ad"],
+    monthlyReport: true,
     audience: "여러 브랜드·채널을 한꺼번에 맡기는 팀",
     features: [
       { label: "의뢰 건수 제한 없음", included: true },

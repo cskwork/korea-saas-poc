@@ -40,9 +40,15 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   adjust shop hours, seats and services in settings.
 - Customer flow: pick a service → pick a date and a free 30-minute slot → leave name and phone → a
   stamped receipt; the booking lands as 대기 (pending) for the owner.
+- Finding a booking: 예약 관리 has a list next to the calendar (`/micro-saas/bookings`) with search, period and status in
+  the address, 예약장 CSV export of the filtered rows, and pages.
+- 월 결산 (`/micro-saas/stats?month=YYYY-MM`) reads the book for one month: bookings, confirmed sales, services, busy
+  hours and days. 다시 부를 손님 (`/micro-saas/customers?due=1`) are those past 1.5 times their usual interval, with at
+  least three visits and no next booking.
 - After booking, the customer's own page (`/micro-saas/book/<booking id>`) shows the current stamp, adds the
   visit to their calendar (.ics), and moves or cancels it. A moved booking returns to 대기.
-- Notices go out as KakaoTalk 알림톡 (confirm, reminder, cancel); the app shows previews only.
+- Notices go out as KakaoTalk 알림톡 (confirm, reminder, cancel); the app sends nothing. 안내 문구 lists who is due a
+  reminder or a cancellation notice and gives the finished text to copy.
 - Business hours, closed weekdays, seats (bookings the shop can serve at once) and the service list
   come from the shop's settings; bookable slots are derived from them.
 

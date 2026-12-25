@@ -82,6 +82,26 @@
   color: var(--ink-3);
 }
 
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  padding-left: 14px;
+  background: linear-gradient(var(--pop), var(--pop)) 0 0.55em / 7px 7px no-repeat;
+}
+
+@media (max-width: 860px) {
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .gap {
   margin-top: 20px;
 }

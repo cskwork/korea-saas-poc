@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getModuleContext } from "@/core/modules/context";
 import { BOOKING_WINDOW_DAYS, dateStrip, dayAvailability, isClosedDay } from "../domain/availability";
 import type { Shop } from "../db/schema";
+import { BOOKING_PAGE_SIZE, type BookingFilter } from "../domain/booking-filter";
+import type { CustomerListParams } from "../domain/customer-list";
 import { buildDayBook } from "../domain/daybook";
 import { guestAccess } from "../domain/guest";
 import {
@@ -11,9 +13,13 @@ import {
   composeNotice,
   defaultCandidate,
   isNoticeType,
+  noticeQueue,
+  noticeText,
   upcomingCandidates,
   type NoticeType,
 } from "../domain/notifications";
+import { monthReport, previousMonth, readReport } from "../domain/report";
+import { revisitOf } from "../domain/revisit";
 import { nextToCome, summarizeHistory, tally, weekSeries } from "../domain/stats";
 import {
   addDays,
@@ -23,11 +29,13 @@ import {
   monthGrid,
   monthKeyOf,
   seoulClock,
+  shiftMonth,
   startOfWeek,
 } from "../domain/time";
 import { idSchema } from "../domain/validation";
 import { microSaasModule } from "../module";
 import {
+  bookOpening,
   bookingsBetween,
   bookingsOn,
   countActiveBetween,
@@ -37,9 +45,10 @@ import {
   hoursOf,
   occupantsOn,
   pendingFrom,
+  searchBookings,
   type BookingRow,
 } from "./store/bookings";
-import { countCustomers, customerHistory, findCustomer, listCustomers, type CustomerSort } from "./store/customers";
+import { countCustomers, customerHistory, findCustomer, listCustomers } from "./store/customers";
 import { findService, findShop, listServices } from "./store/shop";
 
 /**
@@ -114,13 +123,60 @@ export async function getCalendar(params: { month?: string; date?: string }) {
   };
 }
 
-export async function getCustomers(params: { query?: string; sort?: CustomerSort }) {
+/** One page of the booking list. A page past the end falls back to the last one. */
+export async function getBookingList(filter: BookingFilter) {
   const { db, workspaceId } = await context();
-  const [rows, total] = await Promise.all([
-    listCustomers(db, workspaceId, { query: params.query, sort: params.sort, clock: clock() }),
+  const now = clock();
+  const read = (page: number) =>
+    searchBookings(db, workspaceId, filter, now, { limit: BOOKING_PAGE_SIZE, offset: (page - 1) * BOOKING_PAGE_SIZE });
+  const first = await read(filter.page);
+  const pages = Math.max(1, Math.ceil(first.total / BOOKING_PAGE_SIZE));
+  const page = Math.min(filter.page, pages);
+  const { rows, total } = page === filter.page ? first : await read(page);
+  return { rows, total, page, pages, clock: now };
+}
+
+/** Everything the list matches, for the spreadsheet. */
+export async function getBookingExport(filter: BookingFilter) {
+  const { db, workspaceId } = await context();
+  const { rows } = await searchBookings(db, workspaceId, filter, clock(), { limit: 10_000 });
+  return { rows, today: clock().date };
+}
+
+export async function getMonthReport(params: { month?: string }) {
+  const { db, workspaceId } = await context();
+  const now = clock();
+  const thisMonth = monthKeyOf(now.date);
+  // A month ahead has nothing to settle yet.
+  const month = params.month && isMonthKey(params.month) && params.month <= thisMonth ? params.month : thisMonth;
+  const [shop, rows, opening] = await Promise.all([
+    findShop(db, workspaceId),
+    bookingsBetween(db, workspaceId, `${shiftMonth(month, -1)}-01`, `${month}-${String(daysInMonth(month)).padStart(2, "0")}`),
+    bookOpening(db, workspaceId, now),
+  ]);
+  const report = monthReport({ month, rows, clock: now, firstVisits: opening.firstVisits, hours: shop });
+  return {
+    shop,
+    clock: now,
+    month,
+    running: month === thisMonth,
+    report,
+    before: previousMonth({ month, rows, clock: now, bookSince: opening.since }),
+    bookSince: opening.since,
+    reading: readReport(report),
+  };
+}
+
+export async function getCustomers(params: CustomerListParams) {
+  const { db, workspaceId } = await context();
+  const now = clock();
+  const [found, total] = await Promise.all([
+    listCustomers(db, workspaceId, { query: params.query, sort: params.sort, clock: now }),
     countCustomers(db, workspaceId),
   ]);
-  return { rows, total, clock: clock() };
+  const all = found.map((row) => ({ ...row, revisit: revisitOf(row, now.date) }));
+  const due = all.filter((row) => row.revisit?.due);
+  return { rows: params.due ? due : all, dueCount: due.length, total, clock: now };
 }
 
 /** 404s for malformed, missing and other workspaces' ids alike. */
@@ -130,7 +186,9 @@ export async function getCustomerDetail(id: string) {
   const customer = await findCustomer(db, workspaceId, id);
   if (!customer) notFound();
   const history = await customerHistory(db, workspaceId, id);
-  return { customer, history, summary: summarizeHistory(history, clock()), clock: clock() };
+  const summary = summarizeHistory(history, clock());
+  const revisit = revisitOf({ ...summary, nextVisit: summary.next?.date ?? null }, clock().date);
+  return { customer, history, summary, revisit, clock: clock() };
 }
 
 export async function getBookingDetail(id: string) {
@@ -138,8 +196,23 @@ export async function getBookingDetail(id: string) {
   const { db, workspaceId } = await context();
   const booking = await findBooking(db, workspaceId, id);
   if (!booking) notFound();
-  const [shop, services] = await Promise.all([findShop(db, workspaceId), listServices(db, workspaceId)]);
-  return { booking, shop, services };
+  const [shop, services, customer, history] = await Promise.all([
+    findShop(db, workspaceId),
+    listServices(db, workspaceId),
+    findCustomer(db, workspaceId, booking.customerId),
+    customerHistory(db, workspaceId, booking.customerId),
+  ]);
+  return {
+    booking,
+    shop,
+    services,
+    clock: clock(),
+    customer: {
+      memo: customer?.memo ?? "",
+      summary: summarizeHistory(history, clock()),
+      others: history.filter((row) => row.id !== booking.id).slice(0, 5),
+    },
+  };
 }
 
 export async function getNotificationPreview(params: { type?: string; booking?: string }) {
@@ -157,23 +230,49 @@ export async function getNotificationPreview(params: { type?: string; booking?: 
       : undefined;
   if (requested && !candidates.some((c) => c.id === requested.id)) candidates.unshift(requested);
   const booking: BookingRow | undefined = requested ?? defaultCandidate(type, candidates);
-  const message = booking
-    ? composeNotice(
-        type,
-        {
-          customerName: booking.customerName,
-          date: booking.date,
-          startMinute: booking.startMinute,
-          serviceName: booking.serviceName,
-          shopName: shop.name,
-          address: shop.address,
-          cancelPolicy: shop.cancelPolicy,
-        },
-        now.date,
-      )
-    : null;
-  return { type, shop, candidates, booking, message, clock: now };
+  const compose = (row: BookingRow, about: NoticeType) =>
+    composeNotice(
+      about,
+      {
+        customerName: row.customerName,
+        date: row.date,
+        startMinute: row.startMinute,
+        serviceName: row.serviceName,
+        shopName: shop.name,
+        address: shop.address,
+        cancelPolicy: shop.cancelPolicy,
+      },
+      now.date,
+    );
+  const message = booking ? compose(booking, type) : null;
+  const toSend = (row: BookingRow, about: NoticeType) => ({
+    id: row.id,
+    type: about,
+    customerName: row.customerName,
+    phone: row.customerPhone,
+    date: row.date,
+    startMinute: row.startMinute,
+    serviceName: row.serviceName,
+    text: noticeText(compose(row, about), shop.name),
+  });
+  const queue = noticeQueue(soon, now);
+  return {
+    type,
+    shop,
+    candidates,
+    booking,
+    message,
+    text: message ? noticeText(message, shop.name) : null,
+    queue: {
+      reminderDate: queue.reminders?.date ?? null,
+      reminders: (queue.reminders?.rows ?? []).map((row) => toSend(row, "reminder")),
+      cancelled: queue.cancelled.map((row) => toSend(row, "cancel")),
+    },
+    clock: now,
+  };
 }
+
+export type NoticeToSend = Awaited<ReturnType<typeof getNotificationPreview>>["queue"]["reminders"][number];
 
 export async function getPricing() {
   const { db, workspaceId } = await context();

@@ -4,11 +4,15 @@ import { z } from "zod";
 import { aiStatus } from "@/core/ai";
 import { seoulDateKey } from "@/core/format";
 import { getModuleContext } from "@/core/modules/context";
+import { clientBook, clientKey } from "../domain/clients";
 import { CONTENT_KINDS, INDUSTRIES, type ContentKind } from "../domain/content";
+import { monthKey } from "../domain/dates";
+import { isMonth, monthlyReport } from "../domain/monthly-report";
 import { contentAgency } from "../module";
+import { listClientOrders } from "./store/clients";
 import { loadDashboard } from "./store/dashboard";
 import { DRAFT_SORTS, getDraftDetail, listDrafts, type DraftSort } from "./store/drafts";
-import { getOrderDetail, listOpenOrders, listOrders } from "./store/orders";
+import { findOrder, getOrderDetail, listOpenOrders, listOrders } from "./store/orders";
 import { currentPlan, ordersReceivedThisMonth, planHistory, recentInquiries } from "./store/plans";
 import { findCaseForDraft, listCases } from "./store/portfolio";
 
@@ -71,11 +75,35 @@ export async function getOpenOrders() {
   return listOpenOrders(db, workspaceId);
 }
 
-export async function getNewOrderContext() {
+/** The new request form; `from` is an earlier order of the same client to start from. */
+export async function getNewOrderContext(from?: SearchParam) {
   const { db, workspaceId } = await context();
   const today = seoulDateKey();
-  const [plan, used] = await Promise.all([currentPlan(db, workspaceId), ordersReceivedThisMonth(db, workspaceId, today)]);
-  return { plan, used, today };
+  const fromId = single(from);
+  const [plan, used, template] = await Promise.all([
+    currentPlan(db, workspaceId),
+    ordersReceivedThisMonth(db, workspaceId, today),
+    fromId && isId(fromId) ? findOrder(db, workspaceId, fromId) : null,
+  ]);
+  return { plan, used, today, template };
+}
+
+export async function getClients() {
+  const { db, workspaceId } = await context();
+  return { clients: clientBook(await listClientOrders(db, workspaceId)), today: seoulDateKey() };
+}
+
+export async function getMonthlyReport(params: { month?: SearchParam; client?: SearchParam }) {
+  const { db, workspaceId } = await context();
+  const today = seoulDateKey();
+  const month = single(params.month);
+  const [orders, plan] = await Promise.all([listClientOrders(db, workspaceId), currentPlan(db, workspaceId)]);
+  const report = monthlyReport(orders, {
+    month: isMonth(month) && month <= monthKey(today) ? month : monthKey(today),
+    client: clientKey(single(params.client) ?? "").slice(0, 60) || null,
+    today,
+  });
+  return { report, plan };
 }
 
 export async function getDraftLibrary(filters: { q: string; kind?: ContentKind; sort: DraftSort }) {

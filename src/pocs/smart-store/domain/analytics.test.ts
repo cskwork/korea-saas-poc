@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, computeAnalytics, periodDays, seoulDayStart, type AnalyticsOrder } from "./analytics";
+import { addDays, computeAnalytics, periodDays, readAnalytics, seoulDayStart, type AnalyticsOrder } from "./analytics";
 
 const TODAY = "2026-09-24";
 
@@ -90,5 +90,38 @@ describe("computeAnalytics", () => {
     expect(a.days).toHaveLength(30);
     expect(a.current).toMatchObject({ revenue: 0, orders: 0, marginRate: 0 });
     expect(a.topSellers).toEqual([]);
+  });
+});
+
+describe("readAnalytics", () => {
+  const order = (over: Partial<AnalyticsOrder>): AnalyticsOrder => ({
+    orderedAt: new Date("2026-12-24T03:00:00Z"),
+    status: "delivered",
+    category: "living",
+    productName: "텀블러",
+    listingId: "a",
+    quantity: 1,
+    unitPrice: 20_000,
+    unitCost: 5_000,
+    shippingCost: 3_000,
+    feeRateBp: 600,
+    ...over,
+  });
+  const read = (orders: AnalyticsOrder[]) => readAnalytics(computeAnalytics(orders, "2026-12-25", 7));
+
+  it("names the best day, the leading category, the thinnest seller and the cancellations", () => {
+    const lines = read([
+      order({}),
+      order({ listingId: "b", productName: "이어폰", category: "digital", unitCost: 18_000 }),
+      order({ status: "cancelled" }),
+    ]);
+    expect(lines[0]).toContain("12월 24일");
+    expect(lines[2]).toContain("이어폰");
+    expect(lines[2]).toContain("손해");
+    expect(lines[3]).toContain("3건 가운데 1건");
+  });
+
+  it("says nothing without sales", () => {
+    expect(read([order({ status: "cancelled" })])).toEqual([]);
   });
 });

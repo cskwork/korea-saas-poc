@@ -1,6 +1,7 @@
 /**
- * Product categories and the Naver category fee table this tool applies
- * (legacy POC table, 3.5%–7.0%). Fees are basis points: 550 = 5.5%.
+ * Product categories and the category fee table this tool applies (legacy POC
+ * table, 3.5%–7.0%). It is an estimate: Naver charges by the seller's revenue
+ * tier and the order's inflow path, which the calculator lets the seller enter. Fees are basis points: 550 = 5.5%.
  */
 export const CATEGORIES = ["fashion", "beauty", "living", "digital", "food", "etc"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -35,6 +36,12 @@ export function feeRateBp(category: Category): number {
 /** 550 → "5.5%" */
 export function formatFeeRate(bp: number): string {
   return `${(bp / 100).toFixed(1)}%`;
+}
+
+/** "4.95" or "4.95%" → 495; blank, junk or over 30% → null. */
+export function parseFeeRate(input: string): number | null {
+  const value = Number(input.replace("%", "").trim() || Number.NaN);
+  return value >= 0 && value <= 30 ? Math.round(value * 100) : null;
 }
 
 export const SUPPLIERS = ["domeme", "domeggook"] as const;

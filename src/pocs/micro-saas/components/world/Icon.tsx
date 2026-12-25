@@ -43,6 +43,8 @@ const PATHS = {
       <rect x="7" y="14.5" width="4" height="5" />
     </>
   ),
+  chart: <path d="M4 20h16M6.5 20v-7h3v7M11 20V5h3v15M15.5 20v-10h3v10" />,
+  download: <path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14" />,
   plus: <path d="M12 5v14M5 12h14" />,
   left: <path d="M14.5 6l-6 6 6 6" />,
   right: <path d="M9.5 6l6 6-6 6" />,

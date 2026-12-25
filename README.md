@@ -110,7 +110,7 @@ npm run build && npm run test:e2e   # Playwright 스모크 (desktop + mobile)
 참고: 같은 날 부하가 높은 로컬 macOS에서는 `demo/database.test.ts`(파일 PGlite를 닫고 다시 여는 테스트)가 30초 제한을 넘겨
 539 통과 / 1 실패로 끝난 실행이 있었습니다. 같은 기기의 앞선 실행과 CI에서는 통과했습니다.
 
-글품만 돌리려면 `npx vitest run src/pocs/ai-content-agency` (파일 8개, 테스트 60개)입니다. 브라우저 DB의 핵심 동작은
+글품만 돌리려면 `npx vitest run src/pocs/ai-content-agency` (파일 9개, 테스트 76개)입니다. 브라우저 DB의 핵심 동작은
 `demo/database.test.ts`(마이그레이션 1회 적용, 다시 연 뒤 데이터·버전·납품 잠금 유지, 다른 워크스페이스에서 안 보임)와
 `demo/actions.test.ts`(동기화가 끝나기 전에는 성공 표시·이동 없음)가 고정합니다.
 

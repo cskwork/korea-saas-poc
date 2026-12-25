@@ -1,7 +1,8 @@
 import Link from "next/link";
 import clsx from "clsx";
+import { Download } from "lucide-react";
 import { formatKrw, formatNumber, formatPercent } from "@/core/format";
-import { PERIODS, type Analytics } from "../../domain/analytics";
+import { PERIODS, readAnalytics, type Analytics } from "../../domain/analytics";
 import { Delta } from "../ui/Delta";
 import { PageHead } from "../ui/PageHead";
 import { Slip } from "../ui/Slip";
@@ -19,6 +20,7 @@ function shortDay(dateKey: string) {
 export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
   const { period, current, change, days } = analytics;
   const range = `${shortDay(days[0].date)} – ${shortDay(days[days.length - 1].date)}`;
+  const notes = readAnalytics(analytics);
   const figures = [
     { label: "매출", value: formatKrw(current.revenue), delta: <Delta value={change.revenue} label="매출" /> },
     { label: "주문", value: `${formatNumber(current.orders)}건`, delta: <Delta value={change.orders} label="주문" /> },
@@ -42,6 +44,7 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
         title="매출"
         lede={`주문 기록으로 계산한 ${range} 매출이에요. 취소 주문은 매출에서 빠져요. 샘플 주문 기준이에요.`}
         actions={
+          <>
           <nav className={styles.periods} aria-label="기간">
             {PERIODS.map((p) => (
               <Link
@@ -55,6 +58,10 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
               </Link>
             ))}
           </nav>
+          <a href={`/smart-store/analytics/export?period=${period}`} className={ui.btn} download>
+            <Download size={16} strokeWidth={2} aria-hidden /> CSV로 받기
+          </a>
+          </>
         }
       />
 
@@ -76,6 +83,16 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
         </dl>
         <p className={styles.stripNote}>변화율은 바로 앞 {period}일과 비교한 값이에요.</p>
       </Slip>
+
+      {notes.length > 0 ? (
+        <Slip title="주문이 알려 주는 것" titleId="notes-title" className={styles.gap}>
+          <ul className={styles.notes}>
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </Slip>
+      ) : null}
 
       <Slip title="일별 매출과 남는 돈" titleId="daily-title" meta={range} className={styles.gap}>
         <DailyCharts days={days} />

@@ -73,7 +73,10 @@ export default async function OrderPage({ params }: { params: Params }) {
           <span>{orderCode(order.number)}</span>
           <KindTag kind={order.kind} />
           <span>
-            {order.clientName} · {order.industry}
+            <Link href={`/ai-content-agency/clients?name=${encodeURIComponent(order.clientName)}`}>
+              {order.clientName}
+            </Link>{" "}
+            · {order.industry}
           </span>
           <span>접수 {formatDate(order.createdAt, { month: "long", day: "numeric" })}</span>
         </div>
@@ -117,7 +120,11 @@ export default async function OrderPage({ params }: { params: Params }) {
             </div>
             {order.status !== "delivered" ? <DraftFromOrder orderId={order.id} hasDrafts={drafts.length > 0} /> : null}
             {order.status === "review" ? (
-              <DeliverPanel orderId={order.id} drafts={drafts} />
+              <DeliverPanel
+                orderId={order.id}
+                drafts={drafts}
+                brief={{ kind: order.kind, keywords: order.keywords, length: order.length }}
+              />
             ) : (
               <DraftLines drafts={drafts} deliveredDraftId={order.deliveredDraftId} />
             )}
@@ -171,7 +178,6 @@ export default async function OrderPage({ params }: { params: Params }) {
               )}
             </section>
           ) : null}
-
         </div>
       </div>
       <div className={styles.dangerZone}>

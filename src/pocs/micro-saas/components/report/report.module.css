@@ -1,0 +1,297 @@
+.head {
+  display: grid;
+  gap: var(--s2);
+  padding-bottom: var(--s5);
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: calc(var(--s3) * -1);
+}
+
+.month h2 {
+  font-size: var(--t-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+/* Keeps the title still when there is no month to step to. */
+.stepOff {
+  width: 12px;
+}
+
+/* The settlement box: revenue takes the wide cell, the way a receipt's total does. */
+.totals {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1.5px solid var(--ink);
+}
+
+.totals > div {
+  padding: var(--s3) var(--s4);
+  border-left: 1px solid var(--rule-strong);
+  min-width: 0;
+}
+
+.totals > div:first-child {
+  border-left: 0;
+}
+
+.totals .lead {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.totals dt {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.totals .lead dt,
+.totals .lead .change {
+  color: inherit;
+}
+
+.totals dd {
+  margin: 0;
+  font-size: var(--t-count-sm);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+
+.totals .lead dd:not(.change) {
+  font-size: var(--t-price);
+}
+
+.totals .change {
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.note {
+  padding: var(--s3) 0 var(--s8);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+.grid,
+.col {
+  display: grid;
+  gap: var(--s8);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* A bar per day; each opens that day's book. */
+.daily {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  height: 190px;
+  margin: 0;
+  padding: var(--s4) 0 0;
+  list-style: none;
+}
+
+.daily li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 24px;
+}
+
+.daily a {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.daily a:hover {
+  background: var(--field);
+}
+
+.dailyBar {
+  width: 100%;
+  background: var(--rule);
+  border: 1px solid var(--rule-strong);
+  border-bottom: 0;
+}
+
+.dailyBar[style*="height: 0%"],
+.dailyBar[style*="height:0%"] {
+  border: 0;
+}
+
+.best .dailyBar {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.daily a:hover .dailyBar {
+  background: var(--ink-2);
+}
+
+.future a {
+  border-bottom-style: dashed;
+  border-bottom-color: var(--rule-strong);
+}
+
+.dailyNo {
+  justify-self: center;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  padding-top: 4px;
+}
+
+/* Weekday by hour, inked in proportion to the busiest cell. */
+.heat {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+
+.heat :is(th, td) {
+  height: 32px;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: center;
+  font-weight: 700;
+}
+
+.heat th {
+  color: var(--ink-2);
+}
+
+.heat td {
+  background: color-mix(in srgb, var(--ok) var(--level, 0%), transparent);
+}
+
+/* Past this point ink on the tint gets hard to read, so the cell turns solid. */
+.heat .dense {
+  background: var(--ok);
+  color: var(--paper);
+}
+
+.none {
+  color: var(--rule-strong);
+  font-weight: 500;
+}
+
+.heat tfoot :is(th, td) {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.heat .sun {
+  color: var(--sun);
+}
+
+.heat .sat {
+  color: var(--sat);
+}
+
+.reading {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reading li {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.services {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.services li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--s3);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.serviceName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.serviceValue {
+  font-weight: 700;
+}
+
+.serviceValue small {
+  margin-left: var(--s2);
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.serviceBar {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: var(--rule-faint);
+}
+
+.serviceBar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  padding-top: var(--s3);
+  font-size: var(--t-small);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .totals .lead {
+    grid-column: 1 / -1;
+  }
+
+  .totals > div {
+    padding: var(--s3) 10px;
+  }
+
+  .totals > div:nth-child(2) {
+    border-left: 0;
+  }
+
+  .totals dd {
+    font-size: var(--t-head);
+  }
+}

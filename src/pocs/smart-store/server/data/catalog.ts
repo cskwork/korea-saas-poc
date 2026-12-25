@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm";
 import { catalogItems, listings, type CatalogItem } from "../../db/schema";
 import type { SmartStoreDb } from "../../db/types";
 import { feeRateBp, type Category, type Supplier } from "../../domain/categories";
@@ -89,6 +89,26 @@ export async function getCatalogEntry(db: SmartStoreDb, workspaceId: string, id:
   if (!item) return null;
   const [entry] = await withListings(db, workspaceId, [item]);
   return entry;
+}
+
+/** The best-margin items of the same category, to weigh this one against. */
+export async function similarItems(
+  db: SmartStoreDb,
+  workspaceId: string,
+  item: Pick<CatalogItem, "id" | "category">,
+  limit: number,
+): Promise<CatalogEntry[]> {
+  const items = await db
+    .select()
+    .from(catalogItems)
+    .where(
+      and(
+        eq(catalogItems.workspaceId, workspaceId),
+        eq(catalogItems.category, item.category),
+        ne(catalogItems.id, item.id),
+      ),
+    );
+  return (await withListings(db, workspaceId, items)).sort(SORTERS.margin).slice(0, limit);
 }
 
 /** Unlisted items with the best margins: the "worth listing next" row on the overview. */

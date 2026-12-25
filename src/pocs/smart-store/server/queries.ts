@@ -6,11 +6,11 @@ import type { Period } from "../domain/analytics";
 import { smartStore } from "../module";
 import { getAnalytics } from "./data/analytics";
 import { listCalculations } from "./data/calculations";
-import { getCatalogEntry, listCatalog, topUnlistedItems, type CatalogFilters } from "./data/catalog";
+import { getCatalogEntry, listCatalog, similarItems, topUnlistedItems, type CatalogFilters } from "./data/catalog";
 import { researchKeywords } from "./data/keywords";
 import { countListings, getListing, listListings, sellingListings, type ListingFilters } from "./data/listings";
 import { openPurchaseOrders } from "./data/purchase";
-import { listOrders, orderStatusCounts, waitingOrders, type OrderFilters } from "./data/orders";
+import { exportOrders, getOrder, listOrders, orderStatusCounts, waitingOrders, type OrderFilters } from "./data/orders";
 
 /**
  * Reads for the smart-store routes. Each resolves the visitor's workspace
@@ -35,10 +35,11 @@ export async function getCatalog(filters: CatalogFilters) {
   return listCatalog(db, workspaceId, filters);
 }
 
-export async function getCatalogItem(id: string) {
+export const getCatalogItem = cache(async (id: string) => {
   const { db, workspaceId } = await context();
-  return getCatalogEntry(db, workspaceId, id);
-}
+  const entry = await getCatalogEntry(db, workspaceId, id);
+  return entry && { entry, similar: await similarItems(db, workspaceId, entry, 4) };
+});
 
 export async function getListings(filters: ListingFilters) {
   const { db, workspaceId } = await context();
@@ -59,6 +60,16 @@ export async function getOrders(filters: OrderFilters) {
     sellingListings(db, workspaceId),
   ]);
   return { ...result, counts, listings };
+}
+
+export async function getOrderDetail(id: string) {
+  const { db, workspaceId } = await context();
+  return getOrder(db, workspaceId, id);
+}
+
+export async function getOrderExport(filters: OrderFilters) {
+  const { db, workspaceId } = await context();
+  return exportOrders(db, workspaceId, filters);
 }
 
 /** Orders waiting for 발주 확인 — the count on the navigation. */

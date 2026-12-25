@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { formatWon } from "@/core/format";
 import type { getCustomerDetail, getCustomers } from "../../server/queries";
-import type { CustomerSort } from "../../server/store/customers";
+import { customerListQuery, type CustomerSort } from "../../domain/customer-list";
+import { formatInterval } from "../../domain/revisit";
 import { STATUS_LABEL } from "../../domain/status";
 import { formatDayLabel, formatMinute, relativeDayLabel } from "../../domain/time";
 import { EmptyState } from "../world/EmptyState";
@@ -21,22 +22,39 @@ export function CustomersView({
   list,
   query,
   sort,
+  due,
   detail,
 }: {
   list: ListData;
   query: string;
   sort: CustomerSort;
+  /** Only regulars whose usual time to come back has passed. */
+  due: boolean;
   detail?: DetailData;
 }) {
-  const keep = new URLSearchParams({ ...(query ? { q: query } : {}), ...(sort !== "visits" ? { sort } : {}) }).toString();
-  const count = query ? `${list.rows.length}명` : `전체 ${list.total}명`;
+  const address = (change: { due: boolean }) => customerListQuery({ query, sort, due: change.due });
+  const keep = address({ due });
+  const count = query || due ? `${list.rows.length}명` : `전체 ${list.total}명`;
 
   return (
     <div className={`${styles.grid}${detail ? ` ${styles.hasDetail}` : ""}`}>
       <section className={`${ui.sheet} ${styles.listSheet}`} aria-label="고객 목록">
-        <CustomerSearch query={query} sort={sort} count={count} />
+        <CustomerSearch query={query} sort={sort} due={due} count={count} />
+        <nav className={styles.scope} aria-label="고객 범위">
+          <Link href={`/micro-saas/customers${address({ due: false })}`} aria-current={due ? undefined : "page"} scroll={false}>
+            모든 고객
+          </Link>
+          <Link href={`/micro-saas/customers${address({ due: true })}`} aria-current={due ? "page" : undefined} scroll={false}>
+            다시 부를 손님 {list.dueCount}
+          </Link>
+        </nav>
+        {due ? (
+          <p className={styles.scopeNote}>평소 오던 간격의 1.5배가 지났고 다음 예약이 없는 손님이에요. 세 번 이상 온 손님만 계산해요.</p>
+        ) : null}
         {list.rows.length === 0 ? (
-          query ? (
+          due ? (
+            <p className={ui.emptyLine}>지금은 다시 부를 손님이 없어요. 단골이 모두 제때 오고 있어요.</p>
+          ) : query ? (
             <p className={ui.emptyLine}>‘{query}’에 맞는 고객이 없어요. 이름 일부나 연락처 숫자로 찾아 보세요.</p>
           ) : (
             <EmptyState title="아직 고객이 없어요" action={null}>
@@ -48,7 +66,7 @@ export function CustomersView({
             {list.rows.map((c) => (
               <li key={c.id}>
                 <Link
-                  href={`/micro-saas/customers/${c.id}${keep ? `?${keep}` : ""}`}
+                  href={`/micro-saas/customers/${c.id}${keep}`}
                   className={styles.customer}
                   aria-current={detail?.customer.id === c.id ? "true" : undefined}
                   scroll={false}
@@ -63,7 +81,9 @@ export function CustomersView({
                   <span className={styles.side}>
                     <span className={styles.visits}>{c.visits}회 방문</span>
                     <span className={styles.last}>
-                      {c.nextVisit
+                      {due && c.revisit
+                        ? `평소 ${formatInterval(c.revisit.everyDays)} 간격 · ${formatInterval(c.revisit.sinceDays)}째`
+                        : c.nextVisit
                         ? `다음 ${relativeDayLabel(c.nextVisit, list.clock.date)}`
                         : c.lastVisit
                           ? `최근 ${formatDayLabel(c.lastVisit)}`
@@ -87,7 +107,7 @@ export function CustomersView({
       </section>
 
       {detail ? (
-        <CustomerDetail detail={detail} backHref={`/micro-saas/customers${keep ? `?${keep}` : ""}`} />
+        <CustomerDetail detail={detail} backHref={`/micro-saas/customers${keep}`} />
       ) : (
         <section className={`${ui.sheet} ${styles.placeholder}`} aria-label="고객 상세">
           <p className={ui.emptyLine}>목록에서 고객을 고르면 방문 기록과 메모가 여기에 펼쳐져요.</p>
@@ -98,7 +118,7 @@ export function CustomersView({
 }
 
 function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: string }) {
-  const { customer, history, summary, clock } = detail;
+  const { customer, history, summary, revisit, clock } = detail;
   const record = { id: customer.id, name: customer.name, phone: customer.phone, memo: customer.memo };
   return (
     <section className={`${ui.sheet} ${styles.detail}`} aria-labelledby="customer-name">
@@ -133,6 +153,15 @@ function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: st
               : "없음"}
           </dd>
         </div>
+        {revisit ? (
+          <div>
+            <dt>방문 간격</dt>
+            <dd>
+              평소 {formatInterval(revisit.everyDays)}마다
+              {revisit.due ? <span className={styles.late}> · 마지막 방문 뒤 {formatInterval(revisit.sinceDays)} 지남</span> : null}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>취소</dt>
           <dd>{summary.cancellations}회</dd>

@@ -36,10 +36,10 @@ export function DayBook({ date, today, lines }: { date: string; today: string; l
   );
 }
 
-/** A compact book of bookings across days (the 결재 대기 list). */
-export function BookingList({ rows, clock }: { rows: BookingRow[]; clock: Clock }) {
+/** Bookings across days: compact in a narrow column (결재 대기), `wide` across a page (the booking list). */
+export function BookingList({ rows, clock, wide = false }: { rows: BookingRow[]; clock: Clock; wide?: boolean }) {
   return (
-    <ol className={`${styles.book} ${styles.compact}`}>
+    <ol className={wide ? `${styles.book} ${styles.dated}` : `${styles.book} ${styles.compact}`}>
       {rows.map((row) => (
         <BookingLine
           key={row.id}

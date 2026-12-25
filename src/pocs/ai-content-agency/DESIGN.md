@@ -251,6 +251,15 @@ Rectangles. Banners and panels have square corners (0px); controls, stickers and
 ### 시안 proof (signature)
 - The draft title set as a banner in its kind's substrate (green, yellow with ink lettering, red), the first matching keyword in the key colour, byline beneath, hem and grommets. **시안 펼치기:** when AI writes or rewrites a draft, the proof unrolls from the left edge (clip-path over 620ms, cubic-bezier(0.16, 1, 0.3, 1)) behind a shaded roll that travels with the edge, then the grommets punch in (220ms after 560ms). Reduced motion shows it at rest.
 
+### 검수 점검
+- A side panel under a cobalt rail on the draft page. What must be fixed comes first in bold with a red icon, what deserves a look in cobalt, what passed in quiet ink with a check. The same notes stand above the delivery button.
+
+### 바뀐 곳
+- One version against the one before: additions on pale green with a 2px underline, removals on red wash, struck through. The underline and the strike carry the meaning without colour. These are the only green and red marks inside a draft.
+
+### 월간 납품 리포트
+- A white sheet (960px) under a cobalt rail: totals between two ink rules in Do Hyeon, then the deliveries. Late rows say by how many days. Month and client choices disappear in print.
+
 ### 게시 기간 stand
 - Vinyl panel under a 6px cobalt top rail (a cobalt field made the bars hard to read); a day header with today in ink; one row per open order on a ground-grey track with a bar from request to due date (white with a dashed steel outline before a draft exists, cobalt while 작성중, yellow in 검수), a red overrun from the due date to today when late, and today's ink line behind the bars. Red stays reserved for late.
 

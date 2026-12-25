@@ -7,6 +7,7 @@ import {
   formatMinute,
   hasBegun,
   isDateKey,
+  isMonthKey,
   isPast,
   monthGrid,
   parseTime,
@@ -41,6 +42,12 @@ describe("time", () => {
     expect(isDateKey("2026-02-29")).toBe(false);
     expect(isDateKey("2028-02-29")).toBe(true);
     expect(isDateKey("2026-9-1")).toBe(false);
+    expect(isDateKey("0100-01-01")).toBe(false);
+  });
+
+  it("refuses months no book can hold, which would otherwise reach the database", () => {
+    expect(["2026-12", "1900-01"].every(isMonthKey)).toBe(true);
+    expect(["2026-13", "0000-01", "0099-12", "9999-12"].some(isMonthKey)).toBe(false);
   });
 
   it("builds a Sunday-first month grid of whole weeks", () => {

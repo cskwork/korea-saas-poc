@@ -206,7 +206,7 @@ function productDescription(b: NormalizedBrief, seed: number): DraftContent {
 
   const headline: Record<Tone, string[]> = {
     friendly: [`매일 손이 가는 ${topic}, 써 보면 왜 찾는지 알게 돼요.`, `${josa(topic, "이/가")} 있으면 하루가 조금 더 편해져요.`],
-    professional: [`${topic} — 필요한 것은 빠짐없이 담고, 불필요한 것은 덜어냈습니다.`, `기준을 높인 ${topic}, 오래 쓰는 제품을 찾는 분께 권합니다.`],
+    professional: [`필요한 기능만 담은 ${topic}입니다. 구성과 사양을 아래에 정리했습니다.`, `기준을 높인 ${topic}, 오래 쓰는 제품을 찾는 분께 권합니다.`],
     emotional: [`${josa(topic, "과/와")} 함께라면, 평범한 하루가 조금 더 다정해집니다.`, `작은 것에도 마음을 쓰는 당신에게, ${topic}.`],
     witty: [`${topic}, 한 번 쓰면 없던 시절로 못 돌아갑니다.`, `장바구니에 ${josa(topic, "을/를")} 넣어야 할 이유, 지금부터 설명합니다.`],
   };
@@ -260,7 +260,7 @@ function adCopySet(b: NormalizedBrief, seed: number): DraftContent {
 
   const headlines: Record<Tone, string[]> = {
     friendly: [`${topic}, 오늘부터 시작해요`, k1 ? `${josa(k1, "이/가")} 필요할 땐 ${topic}` : `필요할 때 딱, ${topic}`, `기다리던 ${josa(topic, "이/가")} 왔어요`, `${topic}, 가볍게 만나 보세요`],
-    professional: [`${topic}, 기준이 다릅니다`, k1 ? `${k1}까지 꼼꼼하게, ${topic}` : `꼼꼼하게 고른 ${topic}`, `선택이 쉬워지는 ${topic}`, `검증된 방식으로, ${topic}`],
+    professional: [`${topic}, 기준이 다릅니다`, k1 ? `${k1}까지 꼼꼼하게, ${topic}` : `꼼꼼하게 고른 ${topic}`, `선택이 쉬워지는 ${topic}`, `한눈에 비교하는 ${topic}`],
     emotional: [`오늘 하루 끝에, ${topic}`, `마음까지 채우는 ${topic}`, `당신의 계절에 ${topic}`, `천천히, 오래 곁에 ${topic}`],
     witty: [`${topic}, 참지 마세요`, `${lead}? 여기 다 있어요`, `${topic} 모르면 손해예요`, `고민은 배송만 늦출 뿐, ${topic}`],
   };

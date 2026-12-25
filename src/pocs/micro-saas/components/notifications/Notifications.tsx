@@ -1,23 +1,51 @@
 import Link from "next/link";
 import type { getNotificationPreview } from "../../server/queries";
-import { NOTICE_LABEL, NOTICE_TYPES } from "../../domain/notifications";
+import { NOTICE_LABEL, NOTICE_TYPES, noticeFits, type NoticeType } from "../../domain/notifications";
 import { STATUS_LABEL } from "../../domain/status";
 import { formatMinute, relativeDayLabel } from "../../domain/time";
 import ui from "../world/ui.module.css";
 import { BookingPicker } from "./BookingPicker";
+import { CopyNotice } from "./CopyNotice";
 import { KakaoPreview } from "./KakaoPreview";
+import { NoticeQueue } from "./NoticeQueue";
 import styles from "./notifications.module.css";
 
 type Data = Awaited<ReturnType<typeof getNotificationPreview>>;
 
-/** Pick a notice and a real upcoming booking; the phone shows the 알림톡 as the customer would get it. */
+/** Who to write to now, and how the notice looks as a 알림톡 for any upcoming booking. */
 export function Notifications({ data }: { data: Data }) {
-  const { type, candidates, booking, message, shop, clock } = data;
-  const withBooking = (t: string) => `/micro-saas/notifications?type=${t}${booking ? `&booking=${booking.id}` : ""}`;
+  const { type, candidates, booking, message, text, queue, shop, clock } = data;
+  // The other notice keeps the booking only when it is true of it; otherwise it picks its own.
+  const withBooking = (t: NoticeType) =>
+    `/micro-saas/notifications?type=${t}${booking && noticeFits(t, booking.status) ? `&booking=${booking.id}` : ""}`;
+  const reminderDay = queue.reminderDate ? relativeDayLabel(queue.reminderDate, clock.date) : null;
 
   return (
     <div className={styles.wrap}>
       <div className={styles.side}>
+        <p className={styles.disclaimer}>
+          이 데모는 알림톡을 직접 보내지 않아요. 완성된 문구를 복사해 쓰던 카카오톡이나 문자에 붙여 넣으세요.
+        </p>
+        <NoticeQueue
+          title={reminderDay ? `${reminderDay} 방문 리마인더` : "방문 리마인더"}
+          note="다음 예약일의 확정 손님"
+          notices={queue.reminders}
+          today={clock.date}
+          empty="앞으로 30일 안에 확정된 예약이 없어요. 예약을 확정하면 여기에 보낼 문구가 준비돼요."
+        />
+        <NoticeQueue
+          title="취소 안내"
+          note="방문 전에 취소된 예약"
+          notices={queue.cancelled}
+          today={clock.date}
+          empty="안내할 취소 예약이 없어요."
+        />
+      </div>
+
+      <section id="preview" className={styles.preview} aria-labelledby="preview-title">
+        <h2 id="preview-title" className={ui.visuallyHidden}>
+          알림톡 미리보기
+        </h2>
         <nav className={ui.segmented} aria-label="알림 종류">
           {NOTICE_TYPES.map((t) => (
             <Link key={t} href={withBooking(t)} className={ui.segment} aria-current={t === type ? "page" : undefined} scroll={false}>
@@ -25,7 +53,6 @@ export function Notifications({ data }: { data: Data }) {
             </Link>
           ))}
         </nav>
-
         {candidates.length > 0 ? (
           <BookingPicker
             type={type}
@@ -36,27 +63,24 @@ export function Notifications({ data }: { data: Data }) {
             }))}
           />
         ) : null}
-
+        <KakaoPreview shopName={shop.name} message={message} sentAt={formatMinute(clock.minute)} />
+        {booking && !noticeFits(type, booking.status) ? (
+          <p className={ui.warn} role="note">
+            이 예약은 지금 {STATUS_LABEL[booking.status]} 상태예요. {NOTICE_LABEL[type]} 문구를 보내도 되는지 먼저 확인하세요.
+          </p>
+        ) : null}
+        {booking && text ? (
+          <div className={styles.previewActions}>
+            <CopyNotice primary text={text} label="이 문구 복사" done={`${booking.customerName}님께 보낼 문구를 복사했어요.`} />
+            <Link href={`/micro-saas/bookings/${booking.id}`} className={`${ui.btn} ${ui.text} ${ui.small}`}>
+              예약 보기
+            </Link>
+          </div>
+        ) : null}
         <p className={styles.source}>
-          {booking ? (
-            <>
-              <strong>
-                {relativeDayLabel(booking.date, clock.date)} {formatMinute(booking.startMinute)} {booking.customerName}
-              </strong>
-              님 예약으로 채운 미리보기예요.{" "}
-              <Link href={`/micro-saas/bookings/${booking.id}`}>예약 보기</Link>
-            </>
-          ) : (
-            "앞으로 30일 안에 예정된 예약이 없어 미리보기를 채울 수 없어요. 예약이 생기면 그 내용으로 채워져요."
-          )}
+          예약 확인의 마지막 줄은 <Link href="/micro-saas/settings">매장 설정</Link>의 취소 규정에서 가져와요.
         </p>
-        <p className={styles.disclaimer}>
-          미리보기 화면이에요. 이 데모에서는 알림톡이 실제로 발송되지 않아요. 확인 안내의 마지막 줄은{" "}
-          <Link href="/micro-saas/settings">매장 설정</Link>의 취소 규정 문구로 바뀌어요.
-        </p>
-      </div>
-
-      <KakaoPreview shopName={shop.name} message={message} sentAt={formatMinute(clock.minute)} />
+      </section>
     </div>
   );
 }

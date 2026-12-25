@@ -120,7 +120,7 @@ export function OrderForm({
               aria-describedby={describedBy(id("contact"), { error: errorFor("contactName") })}
             />
           </Field>
-          <Field id={id("email")} label="이메일" optional hint="납품 알림을 받을 주소예요." error={errorFor("contactEmail")}>
+          <Field id={id("email")} label="이메일" optional hint="의뢰서에만 적어 둬요. 이 데모는 메일을 보내지 않아요." error={errorFor("contactEmail")}>
             <input
               id={id("email")}
               name="contactEmail"

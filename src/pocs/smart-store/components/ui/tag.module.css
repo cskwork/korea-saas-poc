@@ -113,6 +113,13 @@
   min-height: 240px;
 }
 
+@media (max-width: 640px) {
+  .blank,
+  .lg.blank {
+    min-height: 120px;
+  }
+}
+
 .blankText {
   margin-top: 12px;
   font-size: var(--step--1);

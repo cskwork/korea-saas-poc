@@ -27,6 +27,80 @@
   gap: 20px;
 }
 
+.sideColumn {
+  display: grid;
+  gap: 20px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 6px;
+  margin: 14px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--slip);
+  color: var(--ink);
+  font-size: var(--step--2);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice strong {
+  font-size: var(--step--1);
+}
+
+.choice:hover {
+  background: var(--slip-alt);
+}
+
+.choiceOn,
+.choiceOn:hover {
+  border-color: var(--ink);
+  background: var(--pop);
+}
+
+.checksLead {
+  margin-bottom: 10px;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  padding: 6px 0 6px 24px;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(var(--slip), var(--slip)) 2px 1.05em / 9px 9px no-repeat, linear-gradient(var(--ink-3), var(--ink-3)) 0 calc(1.05em - 2px) / 13px 13px no-repeat;
+  font-size: var(--step--1);
+}
+
+.similar {
+  margin-top: 24px;
+}
+
+.similar th a {
+  color: inherit;
+}
+
+.self {
+  background: var(--pop-wash);
+}
+
 .tagColumn > :first-child {
   align-self: stretch;
 }
@@ -94,5 +168,11 @@
 
   .layout > :last-child {
     grid-column: auto;
+  }
+
+  /* A five-digit profit and its rate need the wider half. */
+  .similar table tr {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 12px;
   }
 }

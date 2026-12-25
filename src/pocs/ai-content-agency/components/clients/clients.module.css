@@ -1,0 +1,197 @@
+/* 고객 장부: one row per client, and a client's own sheet. */
+
+.book {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--vinyl);
+  border-top: 4px solid var(--steel-3);
+}
+
+.book li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.2fr) auto;
+  gap: 8px 28px;
+  align-items: center;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--steel-1);
+}
+
+.book li:last-child {
+  border-bottom: 0;
+}
+
+.book li:hover {
+  background: var(--cobalt-wash);
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+}
+
+.who a {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The whole row opens the client. */
+.who a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.who span,
+.keywords {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  margin: 0;
+}
+
+.counts dt {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.counts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.counts [data-active="true"] dd {
+  color: var(--cobalt);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--vinyl);
+  border-top: 4px solid var(--steel-3);
+}
+
+.panel h2 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.orders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orders li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--steel-1);
+}
+
+.code {
+  font-weight: 700;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.orders a {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.orders a:hover {
+  color: var(--cobalt);
+  text-decoration: underline;
+}
+
+.orders p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--steel-1);
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 3px 9px;
+  background: var(--cobalt-wash);
+  color: var(--cobalt-deep);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .book li,
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .book li {
+    padding: 14px 16px;
+  }
+
+  .counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .orders li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .code {
+    grid-column: 1 / -1;
+    margin-bottom: -10px;
+  }
+}

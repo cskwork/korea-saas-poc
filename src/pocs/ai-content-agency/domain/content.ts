@@ -102,6 +102,12 @@ export function composeCopy(title: string, body: string): string {
   return `${title.trim()}\n\n${body.trim()}\n`;
 }
 
+/** "새벽에 굽는 소금빵?" → "새벽에 굽는 소금빵.txt": no characters a file system refuses. */
+export function textFileName(title: string): string {
+  const name = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+  return `${name || "원고"}.txt`;
+}
+
 export type BodyBlock =
   | { type: "heading"; text: string }
   | { type: "list"; items: string[] }

@@ -476,6 +476,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On a phone each row becomes a small receipt: name, then label and value lines. */
+@media (max-width: 720px) {
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .stack,
+  .stack tbody,
+  .stack tr,
+  .stack th[scope="row"],
+  .stack td {
+    display: block;
+  }
+
+  .stack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 20px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .stack tr:last-child {
+    border-bottom: 0;
+  }
+
+  .stack tbody th[scope="row"] {
+    grid-column: 1 / -1;
+    padding: 0 0 4px;
+    border: 0;
+    font-size: var(--step-0);
+  }
+
+  .stack tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+  }
+
+  .stack td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+
+  .stack .stackAction {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 6px;
+  }
+}
+
 .pagination {
   display: flex;
   align-items: center;

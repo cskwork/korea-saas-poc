@@ -30,7 +30,10 @@ export function seoulClock(instant: Date = new Date()): Clock {
   };
 }
 
-const DATE_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Years a shop book can hold. JavaScript and Postgres read years below 100 differently, and Postgres has no year 0. */
+const YEAR = "(?:19|20)\\d{2}";
+const DATE_KEY = new RegExp(`^(${YEAR})-(\\d{2})-(\\d{2})$`);
+const MONTH_KEY = new RegExp(`^${YEAR}-(?:0[1-9]|1[0-2])$`);
 
 export function isDateKey(value: string): boolean {
   const match = DATE_KEY.exec(value);
@@ -75,7 +78,7 @@ export function monthKeyOf(dateKey: string): string {
 }
 
 export function isMonthKey(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+  return MONTH_KEY.test(value);
 }
 
 export function shiftMonth(monthKey: string, delta: number): string {

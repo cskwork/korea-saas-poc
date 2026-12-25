@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { countOpenChecks } from "../../domain/templates";
+import { reviewDraft, type ReviewInput } from "../../domain/review";
 import { useGeulpumActions } from "../../demo/context";
 import { buttonClass } from "../ui/buttons";
 import { Notice } from "../ui/Notice";
@@ -10,13 +11,14 @@ import { DraftLine, type DraftSummary } from "./DraftLines";
 import styles from "./orders.module.css";
 
 /** In 검수: choose which draft goes to the client, then deliver. */
-export function DeliverPanel({ orderId, drafts }: { orderId: string; drafts: DraftSummary[] }) {
+export function DeliverPanel({ orderId, drafts, brief }: { orderId: string; drafts: DraftSummary[]; brief: Pick<ReviewInput, "kind" | "keywords" | "length"> }) {
   const { moveOrderAction } = useGeulpumActions();
   const [selected, setSelected] = useState(drafts[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const chosen = drafts.find((d) => d.id === selected);
-  const openChecks = chosen ? countOpenChecks(chosen.body) : 0;
+  const notes = chosen ? reviewDraft({ ...chosen, ...brief }).filter((check) => check.state !== "ok") : [];
+  const fixes = notes.filter((check) => check.state === "fix").length;
 
   const deliver = () =>
     startTransition(async () => {
@@ -53,8 +55,22 @@ export function DeliverPanel({ orderId, drafts }: { orderId: string; drafts: Dra
           ))}
         </ul>
       </fieldset>
-      {openChecks > 0 ? (
-        <Notice tone="info">고른 원고에 채우지 않은 [확인 필요] 표시가 {openChecks}곳 있어요. 원고에서 채운 뒤 납품하는 걸 권해요.</Notice>
+      {chosen ? (
+        <div className={styles.beforeDelivery} aria-live="polite">
+          <strong>{notes.length > 0 ? "납품하기 전에 살펴볼 것" : "검수 점검을 모두 통과했어요."}</strong>
+          {notes.length > 0 ? (
+            <ul role="list">
+              {notes.map((note) => (
+                <li key={note.text} data-state={note.state}>
+                  {note.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {fixes > 0 ? (
+            <Link href={`/ai-content-agency/drafts/${chosen.id}`}>원고를 열어 고치기</Link>
+          ) : null}
+        </div>
       ) : null}
       <div className={styles.actionsRow}>
         <button type="button" className={buttonClass("primary")} onClick={deliver} disabled={pending || !selected} data-pending={pending}>

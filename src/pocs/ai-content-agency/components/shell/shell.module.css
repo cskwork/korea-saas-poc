@@ -423,3 +423,11 @@
     background: #fff;
   }
 }
+
+/* Pages made for paper (납품서, 월간 리포트) print without the console around them. */
+@media print {
+  .masthead,
+  .footer {
+    display: none;
+  }
+}

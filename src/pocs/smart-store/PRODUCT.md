@@ -66,6 +66,10 @@ prefixes/suffixes such as 무료배송·당일출고, keyword and hashtag sets),
   CSV, then confirm together), and tracking numbers pasted or opened from a CSV, checked line by line and
   registered in one go. A header row decides the columns; without one, a row whose tracking number is missing or
   ambiguous (phone numbers never count) is refused. Nothing is sent to a wholesaler; the seller passes the sheet on.
+- One order (`/smart-store/orders/<id>`): its steps with times, what it earns line by line, and other orders of the item.
+  The order list and the sales page export the rows on screen as CSV.
+- Listing check (`domain/listing-check.ts`): title length, repeated words, symbols and blanks left to fill. The 50-character
+  title is the tool's own rule of thumb.
 - Margin calculator with the fee table and saved calculation history.
 - Keyword research over seeded keyword data, saved keywords.
 - Sales analytics computed from orders: revenue/order trend, category share, top sellers, KPIs.
@@ -86,7 +90,8 @@ prefixes/suffixes such as 무료배송·당일출고, keyword and hashtag sets),
 - All catalogue items, orders, customers, keyword volumes and sales figures are sample data
   and must be labelled as such wherever a visitor could mistake them for real.
 - The fee table above is the legacy POC's table; **(assumption)** it approximates Naver's
-  real fees and should be presented as the tool's table, not as an official rate card.
+  real fees (which depend on the store's sales tier and
+  the order's inflow path, not the category; the calculator takes the seller's own rate to compare) and should be presented as the tool's table, not as an official rate card.
 
 ## Product Principles
 
