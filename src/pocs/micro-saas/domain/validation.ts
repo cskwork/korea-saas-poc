@@ -31,7 +31,7 @@ export const phoneSchema = z
   .string({ error: "연락처를 입력해 주세요." })
   .trim()
   .min(1, "연락처를 입력해 주세요.")
-  .refine(isValidPhone, "연락처 형식을 확인해 주세요. 예: 010-1234-5678")
+  .refine(isValidPhone, "연락처를 다시 확인해 주세요. 010 번호는 숫자가 11개예요. 예: 010-1234-5678")
   .transform(formatPhone);
 
 export const dateSchema = z.string({ error: "날짜를 골라 주세요." }).refine(isDateKey, "날짜를 골라 주세요.");
@@ -58,7 +58,7 @@ const numeric = (label: string) =>
 
 const checkbox = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
 
-export const statusSchema = z.enum(["pending", "confirmed", "cancelled"], { error: "상태를 골라 주세요." });
+export const statusSchema = z.enum(["pending", "confirmed", "cancelled", "no_show"], { error: "상태를 골라 주세요." });
 
 export const ownerBookingSchema = z.object({
   customerName: customerNameSchema,

@@ -111,6 +111,12 @@
   gap: 8px;
 }
 
+/* On a phone the price is chosen a screen below the tag, so the button is there too. */
+.ctaAgain {
+  display: none;
+  margin-top: 16px;
+}
+
 .ctaNote {
   font-size: var(--step--2);
   color: var(--ink-2);
@@ -162,6 +168,10 @@
 }
 
 @media (max-width: 720px) {
+  .ctaAgain {
+    display: block;
+  }
+
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

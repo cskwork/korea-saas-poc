@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openConnection, type Connection } from "./connection";
-import { createFailover, isDatabaseOutage, type Failover } from "./failover";
+import { createFailover, isDatabaseOutage, refusesWrites, type Failover } from "./failover";
 import * as platformSchema from "./schema";
 
 const memory = () => openConnection({ pgliteDataDir: "memory://" });
@@ -25,6 +25,15 @@ describe("isDatabaseOutage", () => {
       expect(isDatabaseOutage(coded(code)), code).toBe(true);
       expect(isDatabaseOutage(new Error("Failed query", { cause: coded(code) })), `wrapped ${code}`).toBe(true);
     }
+  });
+
+  it("tells a database that takes no new data from a wrong value", () => {
+    const pending = Object.assign(new Error('invalid input value for enum micro_saas.booking_status: "no_show"'), {
+      code: "22P02",
+    });
+    expect(refusesWrites(coded("53100"))).toBe(true);
+    expect(refusesWrites(new Error("Failed query", { cause: pending }))).toBe(true);
+    expect(refusesWrites(coded("22P02"))).toBe(false);
   });
 
   it("leaves bad data, conflicts and programming errors alone", () => {

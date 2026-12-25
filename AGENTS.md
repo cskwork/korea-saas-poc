@@ -28,7 +28,7 @@ src/
       meta.ts             # catalogue card (name, tagline, accent…)
       module.ts           # defineModule({ id, schema, seed })
       db/schema.ts        # pgSchema("<slug_with_underscores>") + tables
-      db/seed.ts          # demo data for a new workspace
+      db/seed.ts          # demo data for a new workspace; lays dates out around the `now` it is given, never Date.now()
       domain/             # pure business logic + unit tests
       server/queries.ts   # "server-only" reads
       server/actions.ts   # "use server" mutations

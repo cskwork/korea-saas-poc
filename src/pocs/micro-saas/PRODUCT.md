@@ -39,7 +39,8 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   month → add a booking by hand, or into a free slot → look up a customer and their history →
   adjust shop hours, seats and services in settings.
 - Customer flow: pick a service → pick a date and a free 30-minute slot → leave name and phone → a
-  stamped receipt; the booking lands as 대기 (pending) for the owner.
+  stamped receipt; the booking lands as 대기 (pending) for the owner. The same browser finds it again under 내 예약 at the
+  top of `/micro-saas/book` (a cookie holds the last five booking ids). A 010 number needs all 11 digits.
 - Finding a booking: 예약 관리 has a list next to the calendar (`/micro-saas/bookings`) with search, period and status in
   the address, 예약장 CSV export of the filtered rows, and pages.
 - 월 결산 (`/micro-saas/stats?month=YYYY-MM`) reads the book for one month: bookings, confirmed sales, services, busy
@@ -47,7 +48,7 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   least three visits and no next booking.
 - After booking, the customer's own page (`/micro-saas/book/<booking id>`) shows the current stamp, adds the
   visit to their calendar (.ics), and moves or cancels it. A moved booking returns to 대기.
-- Notices go out as KakaoTalk 알림톡 (confirm, reminder, cancel); the app sends nothing. 안내 문구 lists who is due a
+- Notices go out as KakaoTalk 알림톡 (confirm, reminder, missed visit, cancel); the app sends nothing. 안내 문구 lists who is due a
   reminder or a cancellation notice and gives the finished text to copy.
 - Business hours, closed weekdays, seats (bookings the shop can serve at once) and the service list
   come from the shop's settings; bookable slots are derived from them.
@@ -56,7 +57,8 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
 
 - A module of the shared Next.js app (`src/pocs/micro-saas`, routes under `/micro-saas`), deployed
   with the other nine products as one Vercel project.
-- Data lives in Postgres (schema `micro_saas`), scoped per workspace. A workspace is today an
+- The customer page shows no owner controls. The owner opens it with `?preview=1`, which adds a bar back to the book.
+- Data is scoped per workspace; a visitor's changes travel in their browser (docs/adr/0004). A workspace is today an
   anonymous visitor (cookie); every visitor gets their own sample shop on first visit and can
   restore it with "데모 데이터 초기화".
 - Bookings occupy their service's duration in 30-minute slots. The public booking page refuses a
@@ -66,7 +68,9 @@ notices, sized and priced for a one-chair or few-chair Korean shop rather than f
   visit starts. The settings form shows the deadline it read, or says that it found none. The owner may
   knowingly book over a full slot.
 - No real 알림톡 sending, no payments, no staff accounts or login.
-- Statuses: 확정 (confirmed), 대기 (pending), 취소 (cancelled). Cancelled bookings stay in the book.
+- Statuses: 확정 (confirmed), 대기 (pending), 취소 (cancelled), 안 오심 (no_show). All of them stay in the book. 안 오심 is
+  offered only once the visit time has passed, takes one tap and can be undone; it counts neither as a visit nor as sales.
+  Moving such a booking to a time still ahead makes it 확정 again, with the usual check for a free seat.
 - Services in the demo: 커트 ₩15,000/30분, 펌 ₩50,000/120분, 염색 ₩40,000/90분, 클리닉 ₩30,000/60분,
   드라이 ₩10,000/20분; the owner can add, edit, pause and delete services.
 - Plans shown: Free ₩0, Pro ₩30,000/월, Business ₩80,000/월, with the feature table as written.

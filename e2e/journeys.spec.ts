@@ -15,9 +15,17 @@ test("예약잇다: a customer books, moves and cancels without calling the shop
   await page.waitForURL(/date=/);
   await page.getByRole("list", { name: "예약 가능 시간" }).getByRole("link").first().click();
   await page.locator("input[name=name]").fill("테스트 손님");
+  // One digit short: the shop could never call back.
+  await page.locator("input[name=phone]").fill("010-900-1234");
+  await page.getByRole("button", { name: "예약하기" }).click();
+  await expect(page.getByText(/숫자가 11개예요/)).toBeVisible();
   await page.locator("input[name=phone]").fill("010-9000-1234");
   await page.getByRole("button", { name: "예약하기" }).click();
-  await page.getByRole("link", { name: "예약 확인·변경·취소" }).click();
+  await expect(page.getByText("010-9000-1234")).toBeVisible();
+  // The shop's own link leads back to the booking.
+  await page.goto("/micro-saas/book");
+  await page.getByRole("region", { name: "내 예약" }).getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "매장에서 확인하고 있어요" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "매장에서 확인하고 있어요" })).toBeVisible();
 
   const calendar = await page.request.get(`${new URL(page.url()).pathname}/calendar`);
@@ -187,4 +195,102 @@ test("글품: an editor sees what is left to check and what changed", async ({ p
   await expect(page.locator("ins").first()).toBeVisible();
   await page.getByRole("link", { name: "표시 없이 읽기" }).click();
   await expect(page.locator("ins")).toHaveCount(0);
+});
+
+test("예약잇다: a booking written into the book is still there after every reload", async ({ page }) => {
+  await page.goto("/micro-saas");
+  await page
+    .getByRole("button", { name: "새 예약" })
+    .or(page.getByRole("link", { name: "새 예약" }))
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("고객명").fill("박정희");
+  await dialog.getByLabel("연락처").fill("01055551234");
+  await dialog.locator('select[name="time"]').selectOption({ index: 1 });
+  await dialog.getByRole("button", { name: "예약 저장" }).click();
+  await expect(page.getByText(/박정희님 예약을 적었어요/)).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.reload();
+    await expect(page.getByText("박정희").first()).toBeVisible();
+  }
+});
+
+test("스마트셀러: a menu link opens the next page at its top, and going back keeps the place", async ({ page }) => {
+  await page.goto("/smart-store/sourcing");
+  // The list arrives after the loading screen, which is too short to scroll.
+  const scrollDown = () => page.evaluate(() => (window.scrollTo(0, 1200), window.scrollY));
+  await expect.poll(scrollDown).toBeGreaterThan(1000);
+  // A slow answer shows the short loading screen first, where the page used to stay part-way down.
+  await page.route(
+    (url) => url.searchParams.has("_rsc"),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.continue();
+    },
+  );
+  await page.locator('nav a[href="/smart-store/listings"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "등록 상품", level: 1 })).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+});
+
+test("스마트셀러: a product goes on sale at the chosen price once its blanks are filled", async ({ page }) => {
+  await page.goto("/smart-store/sourcing");
+  await page.getByText("티트리 진정 앰플 50ml").first().click();
+  await page.getByText("마진 40%").first().click();
+  await page
+    .getByRole("button", { name: /원으로 등록/ })
+    .first()
+    .click();
+  await page.waitForURL(/listings\/[0-9a-f-]+/);
+  await expect(page.getByText("판매 준비 중").first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("판매 준비 중").first()).toBeVisible();
+});
+
+test("글품: a shop owner's words reach the draft, and the request stays readable", async ({ page }) => {
+  await page.goto("/ai-content-agency/request");
+  await page.getByLabel(/^상호/).fill("우리순대국");
+  await page.reload();
+  await expect(page.getByLabel(/^상호/)).toHaveValue("우리순대국");
+  await page.getByLabel("업종").selectOption({ label: "음식점·카페" });
+  await page.getByLabel(/^주제/).fill("우리 가게 소개");
+  await page.getByLabel(/어디에 있고/).fill("당산역 근처, 매일 11시~21시 (화요일 휴무)");
+  await page.getByLabel(/더 하고 싶은/).fill("순대국밥 30년 했어요. 육수는 새벽마다 직접 끓여요");
+  await expect(page.getByText(/연락처가 비어 있어요/)).toBeVisible();
+  await page.getByRole("button", { name: "글 맡기기" }).click();
+  await expect(page.getByText("의뢰를 받았어요")).toBeVisible();
+
+  // A contact left out can still be added, and the request is found again from the front door.
+  await page.getByLabel("연락처").fill("010-9000-1234");
+  await page.getByRole("button", { name: "연락처 남기기" }).click();
+  await expect(page.getByText(/더 하실 일이 없어요/)).toBeVisible();
+  await page.goto("/ai-content-agency/request");
+  await page.getByRole("region", { name: "맡기신 글" }).getByRole("link").click();
+  await expect(page.getByText("의뢰를 받았어요")).toBeVisible();
+
+  await page.getByRole("link", { name: /직원 작업실에서/ }).click();
+  await page.getByRole("button", { name: "시안 쓰기" }).click();
+  await page.waitForURL(/drafts\//);
+  await expect(page.locator("main")).toContainText("순대국밥 30년");
+  await expect(page.locator("main")).toContainText("육수는 새벽마다 직접 끓여요");
+  await expect(page.locator("main")).toContainText(/위치: 당산역 근처(?!,)/);
+  await expect(page.locator("main")).toContainText("운영 시간: 매일 11시~21시 (화요일 휴무)");
+});
+
+test("예약잇다: a missed visit moved to a new time is a confirmed booking again", async ({ page }) => {
+  await page.goto("/micro-saas/bookings?when=past&status=confirmed");
+  await page.locator('main a[href^="/micro-saas/bookings/"]').first().click();
+  await page.getByRole("button", { name: "안 오심", exact: true }).click();
+  await expect(page.getByText("현재 안 오심")).toBeVisible();
+  // Four weeks on is the same weekday as today, which the sample shop never closes on.
+  const later = new Date(Date.now() + 9 * 3_600_000 + 28 * 86_400_000);
+  await page.locator('#edit input[name="date"]').fill(later.toISOString().slice(0, 10));
+  await page.locator('#edit select[name="time"]').selectOption("14:00");
+  await page.getByRole("button", { name: "변경 저장" }).click();
+  await expect(page.getByText(/‘안 오심’은 지우고 ‘확정’으로 바꿨어요/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("현재 확정")).toBeVisible();
 });

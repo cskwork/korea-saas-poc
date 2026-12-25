@@ -95,6 +95,27 @@ describe("parseTrackingSheet", () => {
     return row.ok ? row.trackingNumber : row.problem;
   };
 
+  it("reads a line typed with spaces, as a seller writes it in a message", () => {
+    const spaced = `${no.slice(0, 8)}-${no.slice(8)}`;
+    for (const line of [
+      `${spaced} CJ 648453657947`,
+      `${no} CJ대한통운 6484-5365-7947`,
+      `${spaced}  CJ 대한통운  6484 5365 7947`,
+      `${no.slice(0, 8)} ${no.slice(8)} 우체국 택배 648453657947`,
+      `CJ ${spaced} 648453657947 010-9000-1234`,
+      `${spaced} CJ, 648453657947`,
+    ]) {
+      expect(read(line), line).toBe("648453657947");
+    }
+    expect(read(`주문번호 택배사 송장번호\n${spaced} CJ 648453657947`)).toBe("648453657947");
+  });
+
+  it("says what is wrong with the order number", () => {
+    expect(read(`${no.slice(0, 15)} CJ 648453657947`)).toContain("15자리");
+    expect(read(`${no.slice(0, 13)} CJ 648453657947`)).toContain("13자리");
+    expect(read("CJ 648453657947")).toContain("이 줄에 없어요");
+  });
+
   it("never takes a phone number for the tracking number", () => {
     for (const phone of ["010-9000-1234", "01090001234", "02-900-1234", "0502-9000-1234", "82-10-9000-1234", "1090001234"]) {
       expect(read(`${no}\tCJ대한통운\t648453657947\t${phone}`), phone).toBe("648453657947");

@@ -12,6 +12,10 @@ describe("phone numbers", () => {
     expect(isValidPhone("010-1234-5678")).toBe(true);
     expect(isValidPhone("010-123")).toBe(false);
     expect(isValidPhone("1234567890")).toBe(false);
+    // One digit short reaches nobody; older 01x numbers really have ten.
+    expect(isValidPhone("0109876543")).toBe(false);
+    expect(isValidPhone("011-234-5678")).toBe(true);
+    expect(isValidPhone("02-1234-5678")).toBe(true);
   });
 });
 
@@ -68,9 +72,15 @@ describe("input schemas", () => {
 
 describe("stamps and plans", () => {
   it("offers the stamps each status can take", () => {
-    expect(nextStamps("pending")).toEqual(["confirmed", "cancelled"]);
-    expect(nextStamps("confirmed")).toEqual(["cancelled"]);
-    expect(nextStamps("cancelled")).toEqual(["pending"]);
+    expect(nextStamps("pending", false)).toEqual(["confirmed", "cancelled"]);
+    expect(nextStamps("confirmed", false)).toEqual(["cancelled"]);
+    expect(nextStamps("cancelled", false)).toEqual(["pending"]);
+  });
+
+  it("offers 안 오심 only once the visit time has come, and takes it back", () => {
+    expect(nextStamps("confirmed", true)).toEqual(["no_show", "cancelled"]);
+    expect(nextStamps("pending", true)).toEqual(["confirmed", "no_show", "cancelled"]);
+    expect(nextStamps("no_show", true)).toEqual(["confirmed"]);
   });
 
   it("tilts a stamp the same way every time, within range", () => {

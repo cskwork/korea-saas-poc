@@ -287,6 +287,10 @@
 }
 
 @media (hover: none) {
+  .ghostButton {
+    min-height: 44px;
+  }
+
   .ghostAdd {
     opacity: 0.8;
   }

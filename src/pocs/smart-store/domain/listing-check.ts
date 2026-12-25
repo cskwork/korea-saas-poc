@@ -1,3 +1,4 @@
+import { countBlanks } from "./listing-blanks";
 import { PROMOTIONAL_WORDS, TITLE_MAX_LENGTH, TITLE_SYMBOLS } from "./listing-copy";
 
 /**
@@ -12,13 +13,6 @@ export interface ListingCheck {
 }
 
 const TITLE_SHORT = 12;
-const BLANK = /\[[^[\]\n]*입력\]/g;
-
-/** Spots the template left for the seller to fill in from the wholesaler's page. */
-export function countBlanks(description: string): number {
-  return description.match(BLANK)?.length ?? 0;
-}
-
 export function checkListing({
   title,
   description,

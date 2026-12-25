@@ -8,11 +8,10 @@ import type { listOpenOrders } from "../../server/store/orders";
 import { BannerProof } from "../proof/BannerProof";
 import { BackLink } from "../ui/BackLink";
 import { KindTag, SOURCE_LABEL, SourceTag } from "../ui/Tags";
-import { CharCount } from "./CharCount";
 import { DraftBody } from "./DraftBody";
 import { DeleteDraft, LinkOrder, RestoreVersion } from "./DraftSideActions";
 import { DraftWorkbench } from "./DraftWorkbench";
-import { ReviewPanel } from "./ReviewPanel";
+import { LiveCount, LiveDraft, LiveReview } from "./LiveDraft";
 import { VersionCompare } from "./VersionCompare";
 import { VersionList } from "./VersionList";
 import styles from "./drafts.module.css";
@@ -31,7 +30,7 @@ export function DraftSheet({
   detail: DraftDetail;
   query: Record<string, string | string[] | undefined>;
 }) {
-  const { draft, versions, order, openOrders } = detail;
+  const { draft, versions, order, openOrders, fix } = detail;
   const requested = Number(query.v);
   const preview = versions.find((v) => v.version === requested && v.version !== draft.currentVersion) ?? null;
   const shown = preview ?? { title: draft.title, body: draft.body, version: draft.currentVersion };
@@ -63,6 +62,14 @@ export function DraftSheet({
   return (
     <>
       <BackLink href={`${BASE}/drafts`}>원고함</BackLink>
+      <LiveDraft
+        draftId={draft.id}
+        title={draft.title}
+        body={draft.body}
+        version={draft.currentVersion}
+        editable={!preview && !comparing && !deliveredIn}
+        startEditing={query.edit === "1"}
+      >
       <div className={styles.workspace}>
         <div>
           {comparing ? (
@@ -106,6 +113,19 @@ export function DraftSheet({
               meta={meta}
               fresh={query.fresh === "1"}
               deliveredIn={deliveredIn}
+              fix={fix}
+              order={
+                order
+                  ? {
+                      id: order.id,
+                      status: order.status,
+                      topic: order.topic,
+                      brief: order.brief,
+                      keywords: order.keywords,
+                      dueDate: order.dueDate,
+                    }
+                  : null
+              }
               draft={{
                 id: draft.id,
                 kind: draft.kind,
@@ -123,19 +143,20 @@ export function DraftSheet({
         </div>
 
         <aside className={styles.side} aria-label="원고 정보">
-          <ReviewPanel
+          <LiveReview
             title={shown.title}
             body={shown.body}
             kind={draft.kind}
             keywords={draft.keywords}
             length={draft.length}
+            request={order?.brief}
             version={shown.version}
           />
           <section className={styles.sidePanel} aria-labelledby="count-title">
             <h2 id="count-title" className={styles.sideTitle}>
               글자수{preview ? ` (v${preview.version})` : ""}
             </h2>
-            <CharCount body={shown.body} kind={draft.kind} length={draft.length} />
+            <LiveCount body={shown.body} kind={draft.kind} length={draft.length} />
           </section>
           <section className={styles.sidePanel} aria-labelledby="versions-title">
             <h2 id="versions-title" className={styles.sideTitle}>
@@ -168,6 +189,7 @@ export function DraftSheet({
           {deliveredIn ? null : <DeleteDraft draftId={draft.id} />}
         </aside>
       </div>
+      </LiveDraft>
     </>
   );
 }

@@ -60,8 +60,11 @@ prefixes/suffixes such as 무료배송·당일출고, keyword and hashtag sets),
 - Sourcing catalogue with supplier / category / minimum-margin filters and a detail view.
 - One-click AI listing: SEO title, description, keywords, hashtags (Claude when configured,
   deterministic Korean template otherwise, labelled honestly).
+- The price picked while sourcing (suggested, break-even or a margin) is the price it is listed at. A listing whose
+  description still has [blanks] is 판매 준비 중 and goes on sale once they are filled.
 - Listed-product management: price edits, pause/resume (판매중/판매중지), delete.
-- Orders: status workflow, cancel, test-order creation, tracking numbers.
+- Orders: status workflow, cancel, test-order creation, tracking numbers. Pasted lines may use tabs, commas or spaces;
+  lines that could not be registered stay in the box with the reason.
 - 발주서와 송장 (`/smart-store/orders/purchase`): new orders grouped per wholesaler into a purchase sheet (copy or
   CSV, then confirm together), and tracking numbers pasted or opened from a CSV, checked line by line and
   registered in one go. A header row decides the columns; without one, a row whose tracking number is missing or
@@ -72,7 +75,8 @@ prefixes/suffixes such as 무료배송·당일출고, keyword and hashtag sets),
   title is the tool's own rule of thumb.
 - Margin calculator with the fee table and saved calculation history.
 - Keyword research over seeded keyword data, saved keywords.
-- Sales analytics computed from orders: revenue/order trend, category share, top sellers, KPIs.
+- Sales analytics computed from orders: revenue/order trend, category share, KPIs, and products ranked by what they
+  earned (default), revenue or units.
 - Multi-tenant: each visitor gets an isolated demo workspace; "데모 데이터 초기화" restores it.
 - Undecided: real marketplace/API integration, authentication, billing.
 

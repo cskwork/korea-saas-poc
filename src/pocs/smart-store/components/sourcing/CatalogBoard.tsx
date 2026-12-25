@@ -67,11 +67,11 @@ export function CatalogBoard({ entries }: { entries: CatalogEntry[] }) {
               <td className={styles.action}>
                 {entry.listing ? (
                   <Link href={`/smart-store/listings/${entry.listing.id}`} className={clsx(ui.btn, ui.btnSm)}>
-                    <StatusChip kind={entry.listing.status} />
+                    <StatusChip kind={entry.listing.status}>{entry.listing.status === "selling" ? "판매중" : "판매 안 함"}</StatusChip>
                     등록 상품 보기
                   </Link>
                 ) : (
-                  <ListItemButton catalogItemId={entry.id} label="AI로 등록" quiet />
+                  <ListItemButton catalogItemId={entry.id} label="등록" quiet />
                 )}
               </td>
             </tr>

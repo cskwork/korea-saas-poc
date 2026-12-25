@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, computeAnalytics, periodDays, readAnalytics, seoulDayStart, type AnalyticsOrder } from "./analytics";
+import { addDays, computeAnalytics,
+  rankSellers, periodDays, readAnalytics, seoulDayStart, type AnalyticsOrder } from "./analytics";
 
 const TODAY = "2026-09-24";
 
@@ -63,18 +64,29 @@ describe("computeAnalytics", () => {
     expect(a.days.at(-1)?.orders).toBe(1);
   });
 
-  it("ranks top sellers by revenue and shares revenue by category", () => {
+  it("ranks sellers by the money they keep first, and shares revenue by category", () => {
     const orders = [
       order(TODAY, { listingId: "a", productName: "A", unitPrice: 30_000, category: "fashion" }),
       order(TODAY, { listingId: "b", productName: "B", unitPrice: 10_000, quantity: 3, category: "living" }),
       order(TODAY, { listingId: null, productName: "B", unitPrice: 10_000, category: "living" }),
     ];
     const a = computeAnalytics(orders, TODAY, 7);
-    expect(a.topSellers.map((s) => [s.listingId, s.units, s.revenue])).toEqual([
+    expect(rankSellers(a.sellers, "revenue").map((s) => [s.listingId, s.units, s.revenue])).toEqual([
       ["b", 3, 30_000], // ties on revenue break on units
       ["a", 1, 30_000],
       [null, 1, 10_000], // a deleted listing's sales group by name
     ]);
+    // The most sold is not the most kept.
+    const thinner = computeAnalytics(
+      [
+        order(TODAY, { listingId: "sold", unitPrice: 30_000, unitCost: 26_000, quantity: 3 }),
+        order(TODAY, { listingId: "kept", unitPrice: 30_000, unitCost: 5_000 }),
+      ],
+      TODAY,
+      7,
+    );
+    expect(thinner.sellers[0].listingId).toBe("kept");
+    expect(rankSellers(thinner.sellers, "units")[0].listingId).toBe("sold");
     expect(a.categories.map((c) => c.category)).toEqual(["living", "fashion"]);
     expect(a.categories.reduce((sum, c) => sum + c.share, 0)).toBeCloseTo(1, 5);
   });
@@ -89,7 +101,7 @@ describe("computeAnalytics", () => {
     const a = computeAnalytics([], TODAY, 30);
     expect(a.days).toHaveLength(30);
     expect(a.current).toMatchObject({ revenue: 0, orders: 0, marginRate: 0 });
-    expect(a.topSellers).toEqual([]);
+    expect(a.sellers).toEqual([]);
   });
 });
 
@@ -119,6 +131,20 @@ describe("readAnalytics", () => {
     expect(lines[2]).toContain("이어폰");
     expect(lines[2]).toContain("손해");
     expect(lines[3]).toContain("3건 가운데 1건");
+  });
+
+  it("names the lowest margin even when that product earned the most, with the average beside it", () => {
+    const lines = read([
+      order({ listingId: "jacket", productName: "자켓", unitPrice: 60_000, unitCost: 32_000 }),
+      order({ listingId: "umbrella", productName: "우산", unitCost: 6_000 }),
+      order({ listingId: "cup", productName: "텀블러" }),
+    ]);
+    expect(lines.filter((line) => line.includes("마진율"))).toEqual([expect.stringMatching(/‘자켓’ 상품의 마진율이 가장 낮아요.*전체 평균 \d+%/)]);
+  });
+
+  it("gives no margin advice when every product keeps about the same", () => {
+    const lines = read([order({}), order({ listingId: "b", productName: "이어폰", unitCost: 5_200 })]);
+    expect(lines.join()).not.toContain("마진율");
   });
 
   it("says nothing without sales", () => {

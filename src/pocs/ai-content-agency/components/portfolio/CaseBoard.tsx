@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/core/format";
 import type { PortfolioRow } from "../../db/schema";
-import { CONTENT_KINDS, INDUSTRIES, KIND_LABEL, type ContentKind } from "../../domain/content";
+import { CONTENT_KINDS, INDUSTRIES, KIND_LABEL, industryLabel, type ContentKind } from "../../domain/content";
 import { BannerProof } from "../proof/BannerProof";
 import { Empty } from "../ui/PageHeader";
 import { KindTag, SampleMark } from "../ui/Tags";
@@ -40,7 +40,7 @@ export function CaseFilters({
         {INDUSTRIES.filter((i) => counts.has(i) || i === industry).map((i) => (
           <li key={i}>
             <Link href={href(i, kind)} className={styles.chip} aria-current={industry === i ? "true" : undefined}>
-              {i} <span>{counts.get(i) ?? 0}</span>
+              {industryLabel(i)} <span>{counts.get(i) ?? 0}</span>
             </Link>
           </li>
         ))}
@@ -83,7 +83,7 @@ export function CaseBoard({ items, filtered }: { items: PortfolioRow[]; filtered
           <BannerProof title={item.title} kind={item.kind} byline={item.clientLabel} size="compact" />
           <div className={styles.caseMeta}>
             <KindTag kind={item.kind} short />
-            <span>{item.industry}</span>
+            <span>{industryLabel(item.industry)}</span>
             {item.isSample ? <SampleMark /> : null}
           </div>
           <p className={styles.caseSummary}>{item.summary}</p>

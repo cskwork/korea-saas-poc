@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { seoulDateKey } from "@/core/format";
+import { industryLabel } from "../../domain/content";
 import { ADVANCE_LABEL, nextStatus, orderCode } from "../../domain/pipeline";
 import type { OrderListItem } from "../../server/store/orders";
 import { Grommets } from "../shell/Grommets";
@@ -32,8 +33,13 @@ export function OrderBanner({ order, today }: { order: OrderListItem; today: str
         <Link href={`/ai-content-agency/orders/${order.id}`}>{order.topic}</Link>
       </h3>
       <p className={styles.bannerClient}>
-        {order.clientName} · {order.industry}
+        {order.clientName} · {industryLabel(order.industry)}
       </p>
+      {order.fix ? (
+        <p className={styles.bannerFix}>
+          <strong>수정 요청</strong> {order.fix}
+        </p>
+      ) : null}
       <div className={styles.bannerFoot}>
         <span>{order.draftCount > 0 ? `시안 ${order.draftCount}개` : "시안 없음"}</span>
         {order.status === "review" ? (
@@ -43,7 +49,7 @@ export function OrderBanner({ order, today }: { order: OrderListItem; today: str
             {ADVANCE_LABEL.review}
           </Link>
         ) : next && order.status !== "delivered" ? (
-          <MoveButton orderId={order.id} to={next} label={ADVANCE_LABEL[order.status]} variant={order.status === "received" ? "secondary" : "primary"} />
+          <MoveButton orderId={order.id} to={next} label={order.fix ? "다시 검수 요청" : ADVANCE_LABEL[order.status]} variant={order.status === "received" ? "secondary" : "primary"} />
         ) : null}
       </div>
     </article>

@@ -8,7 +8,7 @@ export function NotFoundSheet() {
   return (
     <div className={ui.sheet}>
       <EmptyState
-        title="예약장에서 찾을 수 없어요"
+        title="이 기록은 지금 예약장에 없어요"
         action={
           <div className={styles.actions}>
             <Link className={`${ui.btn} ${ui.ink}`} href="/micro-saas/calendar">
@@ -20,7 +20,7 @@ export function NotFoundSheet() {
           </div>
         }
       >
-        지워졌거나 다른 매장의 기록일 수 있어요. 주소를 다시 확인해 주세요.
+        삭제했거나 샘플 데이터를 새로 만들기 전의 기록이에요. 오늘 예약과 고객은 아래에서 다시 찾을 수 있어요.
       </EmptyState>
     </div>
   );

@@ -237,6 +237,7 @@ Restrained form palette: one paper, one ink, one rule family, and three stamp in
 ### Secondary
 - **Confirm Green** (#276a51): 확정 seals, confirm buttons, plan check icons, completed booking steps, saved-form confirmations.
 - **Pending Amber** (#b0700d) with **Pending Amber Ink** (#85530a) for text: the dashed 대기 box, pending dots in the calendar, the dashed pending segment on the week's bars, overlap and conflict warnings.
+- **안 오심** has no colour of its own: a dashed ink box, so it reads neither as a cancellation (red) nor as a visit (green).
 
 ### Neutral
 - **Form Paper** (#e5ede8): the page ground, also painted on `html` so overscroll matches. Sampled to match the ground of the illustrations.

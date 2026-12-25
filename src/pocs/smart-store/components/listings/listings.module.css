@@ -117,6 +117,19 @@
   }
 }
 
+/* What still stands between a new listing and its first sale. */
+.fill {
+  margin-bottom: 24px;
+  border-top: 6px solid var(--pop-strong);
+  scroll-margin-top: 140px;
+}
+
+.fillFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px 20px;
+}
+
 /* ── Editor ── */
 
 .editor {

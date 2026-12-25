@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import { PenLine } from "lucide-react";
 import Link from "next/link";
 import { DraftList, LibraryFilters } from "@/pocs/ai-content-agency/components/drafts/Library";
+import { FixRequests } from "@/pocs/ai-content-agency/components/orders/FixRequests";
 import { buttonClass } from "@/pocs/ai-content-agency/components/ui/buttons";
 import { PageHeader } from "@/pocs/ai-content-agency/components/ui/PageHeader";
-import { getDraftLibrary, parseKind, parseQuery, parseSort } from "@/pocs/ai-content-agency/server/queries";
+import {
+  getDraftLibrary,
+  getFixRequests,
+  parseKind,
+  parseQuery,
+  parseSort,
+} from "@/pocs/ai-content-agency/server/queries";
 
 export const metadata: Metadata = {
   title: "원고함",
@@ -18,7 +25,7 @@ export default async function DraftsPage({ searchParams }: { searchParams: Searc
   const q = parseQuery(params.q);
   const kind = parseKind(params.kind);
   const sort = parseSort(params.sort);
-  const drafts = await getDraftLibrary({ q, kind, sort });
+  const [drafts, fixes] = await Promise.all([getDraftLibrary({ q, kind, sort }), getFixRequests()]);
   return (
     <>
       <PageHeader
@@ -31,6 +38,7 @@ export default async function DraftsPage({ searchParams }: { searchParams: Searc
           </Link>
         }
       />
+      <FixRequests fixes={fixes} />
       <LibraryFilters q={q} kind={kind} sort={sort} />
       <DraftList drafts={drafts} filtered={Boolean(q || kind)} />
     </>

@@ -1,10 +1,10 @@
 "use client";
 
-import { FileCheck2, PenLine, RotateCcw } from "lucide-react";
+import { PenLine, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
-import { formatDate, seoulDateKey } from "@/core/format";
+import { formatDate } from "@/core/format";
 import { Headline } from "../components/dashboard/Headline";
 import { MonthLedger } from "../components/dashboard/MonthLedger";
 import { RecentDrafts } from "../components/dashboard/RecentDrafts";
@@ -16,15 +16,10 @@ import { Generator } from "../components/drafts/Generator";
 import { DraftList, LibraryFilters } from "../components/drafts/Library";
 import { Board } from "../components/orders/Board";
 import { BoardFilters } from "../components/orders/BoardFilters";
-import { DeliverPanel } from "../components/orders/DeliverPanel";
-import { DraftLines } from "../components/orders/DraftLines";
-import { EventLog } from "../components/orders/EventLog";
-import { MoveButton } from "../components/orders/MoveButton";
-import { DeleteOrder, DraftFromOrder } from "../components/orders/OrderActions";
-import { OrderBriefPanel } from "../components/orders/OrderBriefPanel";
-import { PublishCase } from "../components/orders/PublishCase";
-import { StageSteps } from "../components/orders/StageSteps";
-import orderStyles from "../components/orders/orders.module.css";
+import { FixRequests } from "../components/orders/FixRequests";
+import { OrderSheet } from "../components/orders/OrderSheet";
+import { ReceiptSheet } from "../components/orders/ReceiptSheet";
+import { RequestPage } from "../components/orders/RequestPage";
 import { CaseBoard, CaseFilters } from "../components/portfolio/CaseBoard";
 import { InquiryForm } from "../components/pricing/InquiryForm";
 import { PlanPoles } from "../components/pricing/PlanPoles";
@@ -32,17 +27,11 @@ import { WithdrawInquiry } from "../components/pricing/WithdrawInquiry";
 import pricingStyles from "../components/pricing/pricing.module.css";
 import { ClientShell } from "../components/shell/ClientShell";
 import { ConsoleShell } from "../components/shell/ConsoleShell";
-import { Grommets } from "../components/shell/Grommets";
 import { BackLink } from "../components/ui/BackLink";
 import { buttonClass } from "../components/ui/buttons";
-import { DueSticker } from "../components/ui/DueSticker";
 import { Empty, PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/Skeleton";
-import { KindTag } from "../components/ui/Tags";
 import ui from "../components/ui/ui.module.css";
-import { CONTENT_KINDS, KIND_LABEL } from "../domain/content";
-import { josa } from "../domain/korean";
-import { ADVANCE_LABEL, RETREAT_LABEL, nextStatus, orderCode, previousStatus } from "../domain/pipeline";
 import { PLANS } from "../domain/plans";
 import { ClientsPage } from "../components/clients/ClientsPage";
 import { DraftSheet } from "../components/drafts/DraftSheet";
@@ -65,8 +54,8 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 /** The logical page under /ai-content-agency, matched on the server from the URL segments. */
 export type DemoRoute =
-  | { name: "home" | "orders" | "newOrder" | "write" | "drafts" | "portfolio" | "pricing" | "clients" | "report" }
-  | { name: "order" | "delivery" | "draft"; id: string };
+  | { name: "home" | "orders" | "newOrder" | "request" | "write" | "drafts" | "portfolio" | "pricing" | "clients" | "report" }
+  | { name: "order" | "receipt" | "delivery" | "draft"; id: string };
 
 // The browser modules load only in the browser, on first use: no database code runs during SSR.
 const loadQueries = (): Promise<Queries> => import("./queries");
@@ -86,6 +75,7 @@ function lazy<K extends keyof GeulpumActions>(name: K): GeulpumActions[K] {
 const demoActions: GeulpumActions = {
   createOrderAction: lazy("createOrderAction"),
   updateOrderAction: lazy("updateOrderAction"),
+  setContactAction: lazy("setContactAction"),
   moveOrderAction: lazy("moveOrderAction"),
   deleteOrderAction: lazy("deleteOrderAction"),
   draftFromOrderAction: lazy("draftFromOrderAction"),
@@ -121,9 +111,27 @@ export function DemoRenderer({ route }: { route: DemoRoute }) {
   const search: SearchParams = Object.fromEntries(useSearchParams());
   if (route.name === "delivery") {
     return (
-      <ClientShell>
+      <ClientShell role="콘텐츠 대행 · 납품서">
         <DeliveryView key={route.id} id={route.id} />
       </ClientShell>
+    );
+  }
+  if (route.name === "receipt") {
+    return (
+      <DemoProvider actions={demoActions}>
+      <ClientShell role="콘텐츠 대행 · 접수 안내">
+        <ReceiptView key={route.id} id={route.id} />
+      </ClientShell>
+      </DemoProvider>
+    );
+  }
+  if (route.name === "request") {
+    return (
+      <DemoProvider actions={demoActions}>
+        <ClientShell role="콘텐츠 대행 · 글 맡기기">
+          <RequestView />
+        </ClientShell>
+      </DemoProvider>
     );
   }
   return (
@@ -142,7 +150,7 @@ function ConsoleView({ route, search }: { route: DemoRoute; search: SearchParams
     case "newOrder":
       return <NewOrderView search={search} />;
     case "order":
-      return <OrderView key={route.id} id={route.id} />;
+      return <OrderView key={route.id} id={route.id} justReceived={search.new === "1"} />;
     case "write":
       return <WriteView search={search} />;
     case "drafts":
@@ -157,6 +165,9 @@ function ConsoleView({ route, search }: { route: DemoRoute; search: SearchParams
       return <ClientsView search={search} />;
     case "report":
       return <ReportView search={search} />;
+    // Client pages have their own frame.
+    case "request":
+    case "receipt":
     case "delivery":
       return null;
   }
@@ -245,7 +256,7 @@ function DashboardView() {
     <Loaded load={load} retry={retry} shape="dashboard" label="현황을 불러오는 중">
       {(dashboard) => (
         <>
-          <Headline today={dashboard.today} counts={dashboard.headline} plan={dashboard.usage.plan} />
+          <Headline today={dashboard.today} counts={dashboard.headline} plan={dashboard.usage.plan} fixes={dashboard.fixes} />
           <Stand timeline={dashboard.timeline} today={dashboard.today} />
           <div className={dashboardStyles.lower}>
             <div className={dashboardStyles.section}>
@@ -314,142 +325,12 @@ function OrderMissing() {
   );
 }
 
-function OrderView({ id }: { id: string }) {
+function OrderView({ id, justReceived }: { id: string; justReceived: boolean }) {
   const [load, retry] = useDemoQuery(`orders/${id}`, (q) => q.getOrder(id));
   return (
     <Loaded load={load} retry={retry} shape="document" label="의뢰를 불러오는 중">
-      {(detail) => (detail ? <OrderSheet detail={detail} /> : <OrderMissing />)}
+      {(detail) => (detail ? <OrderSheet detail={detail} aiMode="template" justReceived={justReceived} /> : <OrderMissing />)}
     </Loaded>
-  );
-}
-
-function OrderSheet({ detail }: { detail: NonNullable<Awaited<ReturnType<Queries["getOrder"]>>> }) {
-  const { order, events, drafts, publishedCase, plan, today } = detail;
-  // A request keeps its own kind even if the plan no longer takes it; switching needs a plan that does.
-  const allowedKinds = CONTENT_KINDS.filter((k) => k === order.kind || PLANS[plan].kinds.includes(k));
-  const next = nextStatus(order.status);
-  const previous = previousStatus(order.status);
-  const deliveredDraft = drafts.find((d) => d.id === order.deliveredDraftId);
-
-  return (
-    <>
-      <BackLink href={`${BASE}/orders`}>의뢰 게시대</BackLink>
-      <div className={orderStyles.sheetHead} data-stage={order.status}>
-        <Grommets className={orderStyles.sheetGrommets} />
-        <div className={orderStyles.sheetTitleRow}>
-          <h1 className={ui.pageTitle}>{order.topic}</h1>
-          <DueSticker
-            dueDate={order.dueDate}
-            today={today}
-            status={order.status}
-            deliveredOn={order.deliveredAt ? seoulDateKey(order.deliveredAt) : null}
-          />
-        </div>
-        <div className={orderStyles.sheetMeta}>
-          <span>{orderCode(order.number)}</span>
-          <KindTag kind={order.kind} />
-          <span>
-            <Link href={`${BASE}/clients?name=${encodeURIComponent(order.clientName)}`}>{order.clientName}</Link> · {order.industry}
-          </span>
-          <span>접수 {formatDate(order.createdAt, { month: "long", day: "numeric" })}</span>
-        </div>
-      </div>
-
-      <StageSteps status={order.status} events={events} />
-
-      <div className={orderStyles.sheet}>
-        <div>
-          <OrderBriefPanel
-            orderId={order.id}
-            allowedKinds={allowedKinds}
-            order={{
-              clientName: order.clientName,
-              industry: order.industry,
-              contactName: order.contactName,
-              contactEmail: order.contactEmail,
-              kind: order.kind,
-              topic: order.topic,
-              brief: order.brief,
-              keywords: order.keywords,
-              tone: order.tone,
-              length: order.length,
-              dueDate: order.dueDate,
-            }}
-          />
-          <section className={orderStyles.panel} aria-labelledby="log-title">
-            <h2 id="log-title" className={orderStyles.panelTitle}>
-              진행 기록
-            </h2>
-            <EventLog events={events} />
-          </section>
-        </div>
-
-        <div className={orderStyles.sheetSide}>
-          <section className={orderStyles.panel} aria-labelledby="progress-title">
-            <div className={orderStyles.panelHead}>
-              <h2 id="progress-title" className={orderStyles.panelTitle}>
-                시안과 진행
-              </h2>
-            </div>
-            {order.status !== "delivered" ? <DraftFromOrder orderId={order.id} hasDrafts={drafts.length > 0} /> : null}
-            {order.status === "review" ? (
-              <DeliverPanel orderId={order.id} drafts={drafts} brief={{ kind: order.kind, keywords: order.keywords, length: order.length }} />
-            ) : (
-              <DraftLines drafts={drafts} deliveredDraftId={order.deliveredDraftId} />
-            )}
-            <div className={orderStyles.actionsRow}>
-              {next && order.status !== "review" && order.status !== "delivered" ? (
-                <MoveButton
-                  orderId={order.id}
-                  to={next}
-                  label={order.status === "received" ? "시안 없이 작성중으로" : ADVANCE_LABEL[order.status]}
-                  size="regular"
-                  // Writing a draft already starts the order; once there are drafts, 검수 요청 is the next step.
-                  variant={order.status === "received" ? "quiet" : drafts.length > 0 ? "primary" : "secondary"}
-                />
-              ) : null}
-              {previous && order.status !== "received" ? (
-                <MoveButton orderId={order.id} to={previous} label={RETREAT_LABEL[order.status]} back size="regular" />
-              ) : null}
-            </div>
-          </section>
-
-          {order.status === "delivered" && deliveredDraft ? (
-            <section className={orderStyles.panel} aria-labelledby="delivery-title">
-              <div className={orderStyles.panelHead}>
-                <h2 id="delivery-title" className={orderStyles.panelTitle}>
-                  납품
-                </h2>
-                <Link href={`${BASE}/orders/${order.id}/delivery`} className={buttonClass("secondary", "small")}>
-                  <FileCheck2 size={14} aria-hidden="true" />
-                  고객용 납품서
-                </Link>
-              </div>
-              <p>
-                {order.deliveredAt ? `${formatDate(order.deliveredAt, { month: "long", day: "numeric" })}에 ` : ""}「
-                <Link href={`${BASE}/drafts/${deliveredDraft.id}`}>{deliveredDraft.title}</Link>」{" "}
-                {josa(`v${deliveredDraft.currentVersion}`, "을/를")} 넘겼어요.
-              </p>
-              {publishedCase ? (
-                <p>
-                  사례 게시판에 <Link href={`${BASE}/portfolio`}>「{publishedCase.title}」</Link>로 올라가 있어요.
-                </p>
-              ) : (
-                <PublishCase
-                  orderId={order.id}
-                  defaultTitle={order.topic.slice(0, 60)}
-                  defaultSummary={`${order.clientName}의 ${KIND_LABEL[order.kind]}를 AI 시안과 에디터 검수로 납품했어요.`}
-                />
-              )}
-            </section>
-          ) : null}
-        </div>
-      </div>
-      <div className={orderStyles.dangerZone}>
-        <span>의뢰를 지우면 진행 기록도 함께 사라져요.</span>
-        <DeleteOrder orderId={order.id} />
-      </div>
-    </>
   );
 }
 
@@ -459,7 +340,7 @@ function WriteView({ search }: { search: SearchParams }) {
     <>
       <PageHeader
         title="시안 쓰기"
-        lead="조건을 적으면 AI가 첫 시안을 써요. 쓴 시안은 원고함에 v1로 저장되고, 에디터가 고치거나 다시 쓸 때마다 버전이 쌓여요."
+        lead="조건을 적으면 기본 양식에 맞춰 첫 시안을 써요. 쓴 시안은 원고함에 v1로 저장되고, 에디터가 고치거나 다시 쓸 때마다 버전이 쌓여요."
       />
       <Loaded load={load} retry={retry} shape="form" label="시안 쓰기를 불러오는 중">
         {(orders) => (
@@ -489,11 +370,11 @@ function DraftsView({ search }: { search: SearchParams }) {
     const q = queries.parseQuery(search.q);
     const kind = queries.parseKind(search.kind);
     const sort = queries.parseSort(search.sort);
-    return { q, kind, sort, drafts: await queries.getDraftLibrary({ q, kind, sort }) };
+    return { q, kind, sort, drafts: await queries.getDraftLibrary({ q, kind, sort }), fixes: await queries.getFixRequests() };
   });
   return (
     <Loaded load={load} retry={retry} shape="list" label="원고함을 불러오는 중">
-      {({ q, kind, sort, drafts }) => (
+      {({ q, kind, sort, drafts, fixes }) => (
         <>
           <PageHeader
             title="원고함"
@@ -505,6 +386,7 @@ function DraftsView({ search }: { search: SearchParams }) {
               </Link>
             }
           />
+          <FixRequests fixes={fixes} />
           <LibraryFilters q={q} kind={kind} sort={sort} />
           <DraftList drafts={drafts} filtered={Boolean(q || kind)} />
         </>
@@ -648,7 +530,35 @@ function PricingSheet({ plan, used, history, inquiries, openKinds }: Awaited<Ret
   );
 }
 
-// ------------------------------------------------------------------ client page
+// ------------------------------------------------------------------ client pages
+
+function RequestView() {
+  const [load, retry] = useDemoQuery("request", (q) => q.getNewOrderContext());
+  return (
+    <Loaded load={load} retry={retry} shape="form" label="글 맡기기 화면을 불러오는 중">
+      {({ plan, used, today, requests }) => (
+        <RequestPage action={demoActions.createOrderAction} plan={plan} used={used} today={today} requests={requests} />
+      )}
+    </Loaded>
+  );
+}
+
+function ReceiptView({ id }: { id: string }) {
+  const [load, retry] = useDemoQuery(`orders/${id}/receipt`, (q) => q.getOrder(id));
+  return (
+    <Loaded load={load} retry={retry} shape="document" label="접수 안내를 불러오는 중">
+      {(detail) =>
+        detail ? (
+          <ReceiptSheet detail={detail} />
+        ) : (
+          <Empty title="이 접수 안내를 찾을 수 없어요.">
+            <p>의뢰를 보낸 브라우저에서만 볼 수 있어요. 다른 기기라면 처음 보낸 기기에서 열어 주세요.</p>
+          </Empty>
+        )
+      }
+    </Loaded>
+  );
+}
 
 function DeliveryView({ id }: { id: string }) {
   const [load, retry] = useDemoQuery(`orders/${id}/delivery`, (q) => q.getOrder(id));

@@ -43,18 +43,24 @@ export function parseTrackingSheet(text: string, waiting: readonly TrackingTarge
     .replace(/^\uFEFF/, "")
     .split(/\r\n|\r|\n/)
     .flatMap((raw, index): TrackingRow[] => {
-      const cells = splitCells(raw);
+      let cells = splitCells(raw);
       if (cells.every((cell) => cell === "")) return [];
       const newHeader = readHeader(cells);
       if (newHeader) {
         header = newHeader;
         return [];
       }
+      // Typed by hand: "20261224-72673418 CJ 612345678901". Its words name their columns themselves.
+      const typed = !cells.some(isOrderNo);
+      if (typed) {
+        cells = splitWords(raw);
+        if (readHeader(cells)) return [];
+      }
       const line = index + 1;
       const fail = (problem: string, orderNo: string | null = null): TrackingRow[] => [{ line, ok: false, orderNo, problem }];
 
-      const { orderNo, couriers, tracking } = readRow(cells, header);
-      if (!orderNo) return fail("주문번호 16자리를 찾지 못했어요.");
+      const { orderNo, couriers, tracking } = readRow(cells, typed ? null : header);
+      if (!orderNo) return fail(missingOrderNo(cells));
       const order = byOrderNo.get(orderNo);
       if (!order) return fail("송장을 기다리는 주문이 아니에요.", orderNo);
       if (seen.has(orderNo)) return fail("같은 주문이 위에 한 번 더 있어요.", orderNo);
@@ -138,6 +144,37 @@ const WRITTEN_AS_OTHER_NUMBER = /^(\d{3}-\d{2}-\d{5}|\+?82[-\s].*)$/;
 const digitsOnly = (cell: string) => cell.replace(/[\s-]/g, "");
 const isOrderNo = (cell: string) => /^\d{16}$/.test(digitsOnly(cell));
 const distinct = <T>(values: readonly T[]) => [...new Set(values)];
+
+/** Says what is there instead of an order number, so the seller sees what to change. */
+function missingOrderNo(cells: readonly string[]): string {
+  // Order numbers start with the day of the order; 13 digits without one may be a tracking number.
+  const near = cells.map(digitsOnly).find((cell) => /^20(?:\d{12,16}|\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{5})$/.test(cell));
+  if (near) return `주문번호는 숫자 16자리인데 여기에는 ${near.length}자리가 있어요.`;
+  return "주문번호 16자리가 이 줄에 없어요. 주문번호, 택배사, 송장번호를 한 줄에 적어 주세요.";
+}
+
+/**
+ * Words of a line without columns. Digits written in groups ("6123 4567 8901") are one number, and
+ * a courier written with a space ("CJ 대한통운") is one name.
+ */
+function splitWords(line: string): string[] {
+  const words = line.split(/[\s,;/|]+/).filter(Boolean);
+  const cells: string[] = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const pair = `${words[i]}${words[i + 1] ?? ""}`;
+    if (i + 1 < words.length && (courierByName.has(courierKey(pair)) || isOrderNoInTwo(words[i], words[i + 1]))) {
+      cells.push(pair);
+      i += 1;
+      continue;
+    }
+    let group = words[i];
+    while (/^\d{3,5}$/.test(words[i]) && /^\d{3,5}$/.test(words[i + 1] ?? "")) group += words[(i += 1)];
+    cells.push(group);
+  }
+  return cells;
+}
+
+const isOrderNoInTwo = (first: string, second: string) => /^20\d{6}$/.test(first) && /^\d{8}$/.test(second);
 
 /** Splits a tab- or comma-separated line, honouring double quotes. Blank cells keep their place. */
 function splitCells(line: string): string[] {

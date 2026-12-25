@@ -16,6 +16,8 @@ export interface BookingFilter {
   page: number;
 }
 
+const STATUSES: readonly BookingStatus[] = ["pending", "confirmed", "cancelled", "no_show"];
+
 type Raw = Partial<Record<"when" | "status" | "q" | "page", string>>;
 
 export function parseBookingFilter(raw: Raw): BookingFilter {
@@ -23,7 +25,7 @@ export function parseBookingFilter(raw: Raw): BookingFilter {
   const known = (PERIODS as readonly string[]).includes(when) || isMonthKey(when);
   return {
     when: known ? when : "upcoming",
-    status: status === "pending" || status === "confirmed" || status === "cancelled" ? status : "any",
+    status: STATUSES.find((known) => known === status) ?? "any",
     // Postgres text cannot hold a NUL, which a hand-edited address can.
     query: q.replaceAll("\0", "").trim().slice(0, 40),
     page: /^[1-9]\d{0,4}$/.test(page ?? "") ? Number(page) : 1,

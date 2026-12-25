@@ -1,6 +1,7 @@
 import { seoulDateKey } from "@/core/format";
 import { addDays, seoulDayStart } from "../domain/analytics";
 import { SUPPLIER_LABEL, feeRateBp } from "../domain/categories";
+import { fillBlanks } from "../domain/listing-blanks";
 import { templateListingCopy } from "../domain/listing-copy";
 import { COURIERS, makeOrderNumber, sampleTrackingNumber, type OrderStatus } from "../domain/orders";
 import { createRandom, stableHash, type Random } from "../domain/random";
@@ -9,6 +10,7 @@ import {
   CUSTOMER_NAMES,
   KEYWORD_HEADS,
   LISTED,
+  LISTED_FACTS,
   REGIONS,
   SAMPLE_CALCULATIONS,
   SAVED_KEYWORDS,
@@ -59,6 +61,7 @@ export async function seedSmartStore(db: SmartStoreDb, workspaceId: string, now:
           catalogItemId: item.id,
           originalName: item.name,
           ...copy,
+          description: fillBlanks(copy.description, LISTED_FACTS[entry.code] ?? []),
           category: item.category,
           supplier: item.supplier,
           cost: item.wholesalePrice,

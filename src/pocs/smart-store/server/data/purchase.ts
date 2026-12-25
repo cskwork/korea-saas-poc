@@ -46,13 +46,16 @@ export async function confirmOrders(
   return moved.length;
 }
 
-/** 발주확인 → 배송중 for every usable row of a pasted tracking sheet, all in one transaction. */
+/**
+ * 발주확인 → 배송중 for every usable row of a pasted tracking sheet, all in one transaction.
+ * `skipped` holds the line numbers that were not used, so the seller can finish them.
+ */
 export async function shipFromSheet(
   db: SmartStoreDb,
   workspaceId: string,
   text: string,
   now: Date = new Date(),
-): Promise<{ shipped: number; skipped: number }> {
+): Promise<{ shipped: number; skipped: number[] }> {
   return db.transaction(async (tx) => {
     const waiting = await tx
       .select({ id: orders.id, orderNo: orders.orderNo })
@@ -68,6 +71,6 @@ export async function shipFromSheet(
         .set({ status: "shipping", shippedAt: now, courier: row.courier, trackingNumber: row.trackingNumber })
         .where(and(eq(orders.workspaceId, workspaceId), eq(orders.id, row.id)));
     }
-    return { shipped: usable.length, skipped: rows.length - usable.length };
+    return { shipped: usable.length, skipped: rows.filter((row) => !row.ok).map((row) => row.line) };
   });
 }

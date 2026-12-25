@@ -78,6 +78,13 @@
       "when": 1790271580687,
       "tag": "0010_newsletter-community",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798183039371,
+      "tag": "0011_micro-saas-no-show",
+      "breakpoints": true
     }
   ]
 }

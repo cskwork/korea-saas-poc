@@ -1,12 +1,11 @@
 import { Suspense } from "react";
-import { isStorageTemporary } from "@/core/db";
 import { getModuleContext } from "./context";
 import type { ModuleDefinition } from "./define";
 import styles from "./storage-notice.module.css";
 
 /**
- * Tells the visitor when a module runs on temporary data (the shared database is out), because
- * what they type then disappears. Renders nothing in normal operation.
+ * Tells a visitor whose own rows are in the shared database that it is out, so they see sample data
+ * for now. Renders nothing in normal operation.
  */
 export function StorageNotice<TSchema extends Record<string, unknown>>({
   module,
@@ -21,16 +20,13 @@ export function StorageNotice<TSchema extends Record<string, unknown>>({
 }
 
 async function Notice<TSchema extends Record<string, unknown>>({ module }: { module: ModuleDefinition<TSchema> }) {
-  // Resolving the module first settles which database this request uses. If that fails for good,
-  // the page's own error boundary says so.
-  const ready = await getModuleContext(module).then(
-    () => true,
-    () => false,
-  );
-  if (!ready || !(await isStorageTemporary())) return null;
+  // If this fails for good, the page's own error boundary says so.
+  const context = await getModuleContext(module).catch(() => null);
+  if (!context?.standIn) return null;
   return (
     <p className={styles.notice} role="status">
-      <strong>임시 데이터로 보여 드리고 있어요.</strong> 저장소를 점검하는 동안 바꾼 내용은 사라질 수 있어요.
+      <strong>지금은 샘플 데이터로 보여 드려요.</strong> 저장소를 점검하고 있어요. 전에 저장한 내용은 지워지지 않았고,
+      점검이 끝나면 다시 보여요.
     </p>
   );
 }

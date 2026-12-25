@@ -34,7 +34,7 @@ export function ToastProvider({ children, aboveTabBar = false }: { children: Rea
       clearTimeout(timer.current);
       counter.current += 1;
       setToast({ id: counter.current, message, ...options });
-      timer.current = setTimeout(hide, options.onAction ? 7000 : 3600);
+      timer.current = setTimeout(hide, options.tone === "error" ? 9000 : options.onAction ? 7000 : 3600);
     },
     [hide],
   );

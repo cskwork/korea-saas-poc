@@ -2,7 +2,7 @@ import { FileText, PenLine, Printer } from "lucide-react";
 import Link from "next/link";
 import { formatNumber } from "@/core/format";
 import { clientKey, type ClientRecord } from "../../domain/clients";
-import { LENGTH_LABEL, TONE_LABEL } from "../../domain/content";
+import { LENGTH_LABEL, TONE_LABEL, industryLabel } from "../../domain/content";
 import { longDate, monthKey, shortDate } from "../../domain/dates";
 import { orderCode } from "../../domain/pipeline";
 import { BackLink } from "../ui/BackLink";
@@ -66,7 +66,7 @@ function ClientBook({ clients }: { clients: ClientRecord[] }) {
               <div className={styles.who}>
                 <Link href={clientHref(client.name)}>{client.name}</Link>
                 <span>
-                  {client.industry}
+                  {industryLabel(client.industry)}
                   {client.contactName ? ` · ${client.contactName}` : ""}
                 </span>
               </div>
@@ -104,7 +104,7 @@ function ClientSheet({ client, today }: { client: ClientRecord; today: string })
         title={client.name}
         lead={
           <>
-            {client.industry}
+            {industryLabel(client.industry)}
             {client.contactName ? ` · ${client.contactName}` : ""}
             {client.contactEmail ? ` · ${client.contactEmail}` : ""}
           </>

@@ -30,18 +30,30 @@ const keywords = z
   .transform((value) => parseKeywords(value));
 const dueDate = z.string({ error: "마감일을 골라 주세요." }).refine(isDateKey, "마감일을 골라 주세요.");
 
+/** A mobile number is 11 digits when it starts with 010; anything shorter reaches nobody. */
+const isPhone = (value: string) => {
+  const digits = value.replace(/[-.\s]/g, "");
+  return /^010\d{8}$/.test(digits) || /^0(?!10)\d{8,10}$/.test(digits) || /^1\d{7}$/.test(digits);
+};
+/** Where to ask back. Shop owners leave a phone number more readily than an email address. */
+const contact = z
+  .string()
+  .trim()
+  .max(80, "연락처는 80자까지 적을 수 있어요.")
+  .refine(
+    (value) => value === "" || isPhone(value) || z.email().safeParse(value).success,
+    "전화번호나 이메일 주소를 확인해 주세요. 예: 010-1234-5678",
+  );
+
 const orderFields = {
   clientName: text("상호", 1, 40),
   industry: z.enum(INDUSTRIES, { error: "업종을 골라 주세요." }),
   contactName: optionalText("담당자", 30),
-  contactEmail: z
-    .string()
-    .trim()
-    .default("")
-    .pipe(z.union([z.literal(""), z.email("이메일 주소를 확인해 주세요.")])),
+  /** Phone number or email address; the column is older than the phone number. */
+  contactEmail: contact.default(""),
   kind,
   topic: text("주제", 2, 80),
-  brief: optionalText("상세 요청", 1000),
+  brief: optionalText("상세 요청", 2000),
   keywords,
   tone,
   length,
@@ -49,11 +61,17 @@ const orderFields = {
 };
 
 /** A new request (의뢰서). The due date cannot be in the past. */
-export const orderInput = z.object(orderFields).refine((v) => v.dueDate >= seoulDateKey(), {
+export const orderInput = z
+  .object({
+    ...orderFields,
+    /** Who filled it in: the client gets a receipt, the desk goes on to the order. */
+    via: z.enum(["client", "desk"]).default("desk"),
+  })
+  .refine((v) => v.dueDate >= seoulDateKey(), {
   path: ["dueDate"],
   message: "마감일은 오늘이거나 그 이후로 골라 주세요.",
 });
-export type OrderInput = z.infer<typeof orderInput>;
+export type OrderInput = Omit<z.infer<typeof orderInput>, "via">;
 
 /** Editing an existing request keeps any due date, including one already passed. */
 export const orderEditInput = z.object({ orderId: id("의뢰"), ...orderFields });
@@ -63,6 +81,14 @@ export const moveOrderInput = z.object({
   orderId: id("의뢰"),
   to: z.enum(ORDER_STATUSES),
   draftId: id("원고").optional(),
+  /** What to fix, when a 검수 is sent back. */
+  note: optionalText("고칠 점", 300),
+});
+
+/** A client adding the contact they left out, from their receipt. */
+export const contactInput = z.object({
+  orderId: id("의뢰"),
+  contactEmail: contact.refine((value) => value !== "", "전화번호나 이메일을 적어 주세요."),
 });
 
 export const orderIdInput = z.object({ orderId: id("의뢰") });

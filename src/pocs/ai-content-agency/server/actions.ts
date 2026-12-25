@@ -11,6 +11,7 @@ import { KIND_LABEL, LENGTH_LABEL, TONE_LABEL, type ContentKind } from "../domai
 import {
   caseEditInput,
   caseIdInput,
+  contactInput,
   draftIdInput,
   editDraftInput,
   generateInput,
@@ -27,10 +28,12 @@ import {
   selectPlanInput,
 } from "../domain/inputs";
 import { PLANS } from "../domain/plans";
+import { templateNotice } from "../domain/review";
+import type { DraftContent } from "../domain/templates";
 import { contentAgency } from "../module";
 import { writeDraft } from "./generate";
 import { addVersion, createDraft, deleteDraft, findDraft, linkDraftToOrder, restoreVersion } from "./store/drafts";
-import { createOrder, deleteOrder, findOrder, moveOrder, updateOrder } from "./store/orders";
+import { createOrder, deleteOrder, findOrder, moveOrder, setOrderContact, updateOrder } from "./store/orders";
 import { createInquiry, deleteInquiry, selectPlan } from "./store/plans";
 import { deleteCase, publishCase, updateCase } from "./store/portfolio";
 
@@ -38,22 +41,20 @@ const BASE = "/ai-content-agency";
 const context = () => getModuleContext(contentAgency);
 const refresh = () => revalidatePath(BASE, "layout");
 
-const TEMPLATE_NOTES = "기본 템플릿은 상세 요청까지 반영하지 못해요. 검수할 때 직접 반영해 주세요.";
-
 /** Which writer produced the words, plus anything worth telling the operator about it. */
-function describeSource(source: AiSource, notice: string | undefined, hadNotes: boolean): string | undefined {
+function describeSource(source: AiSource, notice: string | undefined, notes: string, content: DraftContent): string | undefined {
   if (notice) return notice;
-  if (source === "template" && hadNotes) return TEMPLATE_NOTES;
+  if (source === "template" && notes) return templateNotice(notes, content);
   return undefined;
 }
 
 // ------------------------------------------------------------------ orders
 
-export const createOrderAction = formAction(orderInput, async (input) => {
+export const createOrderAction = formAction(orderInput, async ({ via, ...input }) => {
   const { db, workspaceId } = await context();
-  const { id } = await createOrder(db, workspaceId, input, seoulDateKey());
+  const { id } = await createOrder(db, workspaceId, input, seoulDateKey(), via);
   refresh();
-  redirect(`${BASE}/orders/${id}`);
+  redirect(via === "client" ? `${BASE}/orders/${id}/receipt` : `${BASE}/orders/${id}?new=1`);
 });
 
 export const updateOrderAction = formAction(orderEditInput, async (input) => {
@@ -61,6 +62,13 @@ export const updateOrderAction = formAction(orderEditInput, async (input) => {
   await updateOrder(db, workspaceId, input);
   refresh();
   return { message: "의뢰 내용을 고쳤어요." };
+});
+
+export const setContactAction = formAction(contactInput, async ({ orderId, contactEmail }) => {
+  const { db, workspaceId } = await context();
+  await setOrderContact(db, workspaceId, orderId, contactEmail);
+  refresh();
+  return { message: "연락처를 남겼어요." };
 });
 
 export const moveOrderAction = action(moveOrderInput, async (input) => {
@@ -140,7 +148,7 @@ export const generateDraftAction = formAction<typeof generateInput, GeneratedDra
       kind: input.kind,
       ...outcome.data,
       source: outcome.source,
-      notice: describeSource(outcome.source, outcome.notice, Boolean(input.notes)),
+      notice: describeSource(outcome.source, outcome.notice, input.notes, outcome.data),
       version: 1,
     },
   };
@@ -183,7 +191,7 @@ export const regenerateDraftAction = formAction<typeof regenerateInput, Rewritte
   refresh();
   return {
     message: `v${version}로 다시 썼어요.`,
-    data: { version, ...outcome.data, source: outcome.source, notice: describeSource(outcome.source, outcome.notice, Boolean(input.notes)) },
+    data: { version, ...outcome.data, source: outcome.source, notice: describeSource(outcome.source, outcome.notice, input.notes, outcome.data) },
   };
 });
 

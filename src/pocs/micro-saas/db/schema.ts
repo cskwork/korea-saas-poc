@@ -10,7 +10,7 @@ import { workspaces } from "@/core/db/schema";
  */
 export const microSaas = pgSchema("micro_saas");
 
-export const bookingStatus = microSaas.enum("booking_status", ["pending", "confirmed", "cancelled"]);
+export const bookingStatus = microSaas.enum("booking_status", ["pending", "confirmed", "cancelled", "no_show"]);
 export const bookingSource = microSaas.enum("booking_source", ["owner", "online"]);
 export const planTier = microSaas.enum("plan_tier", ["free", "pro", "business"]);
 

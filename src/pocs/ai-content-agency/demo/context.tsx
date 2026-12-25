@@ -18,6 +18,7 @@ import {
   restoreVersionAction,
   resetDemoAction,
   selectPlanAction,
+  setContactAction,
   updateCaseAction,
   updateOrderAction,
 } from "../server/actions";
@@ -26,6 +27,7 @@ import {
 const serverActions = {
   createOrderAction,
   updateOrderAction,
+  setContactAction,
   moveOrderAction,
   deleteOrderAction,
   draftFromOrderAction,

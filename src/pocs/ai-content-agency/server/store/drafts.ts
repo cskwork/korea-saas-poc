@@ -1,10 +1,10 @@
-import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { UserError } from "@/core/actions";
 import { draftVersions, drafts, orderEvents, orders, type DraftRow, type DraftSource } from "../../db/schema";
 import type { ContentKind, Length, Tone } from "../../domain/content";
 import type { DraftContent } from "../../domain/templates";
 import type { Db } from "./db";
-import { findOrder, likePattern } from "./orders";
+import { findOrder, likePattern, openFixes } from "./orders";
 
 export const DRAFT_SORTS = ["recent", "oldest", "longest"] as const;
 export type DraftSort = (typeof DRAFT_SORTS)[number];
@@ -30,7 +30,7 @@ export async function listDrafts(db: Db, workspaceId: string, filters: DraftFilt
         ? [desc(sql`char_length(${drafts.body})`), desc(drafts.updatedAt)]
         : [desc(drafts.updatedAt)];
 
-  return db
+  const rows = await db
     .select({
       id: drafts.id,
       kind: drafts.kind,
@@ -43,13 +43,43 @@ export async function listDrafts(db: Db, workspaceId: string, filters: DraftFilt
       orderId: orders.id,
       orderNumber: orders.number,
       clientName: orders.clientName,
+      orderStatus: orders.status,
     })
     .from(drafts)
     .leftJoin(orders, and(eq(orders.id, drafts.orderId), eq(orders.workspaceId, workspaceId)))
     .where(and(...conditions))
     .orderBy(...order)
     .limit(200);
+  const fixes = await openFixes(db, workspaceId);
+  return rows.map((row) => ({ ...row, fix: (row.orderId && fixes.get(row.orderId)) || null }));
 }
+
+/** Work sent back from 검수, each with the draft to open: the one most recently edited for its order. */
+export async function listFixes(db: Db, workspaceId: string) {
+  const fixes = await openFixes(db, workspaceId);
+  if (fixes.size === 0) return [];
+  const rows = await db
+    .select({
+      orderId: orders.id,
+      number: orders.number,
+      clientName: orders.clientName,
+      topic: orders.topic,
+      dueDate: orders.dueDate,
+      draftId: drafts.id,
+    })
+    .from(orders)
+    .leftJoin(drafts, and(eq(drafts.orderId, orders.id), eq(drafts.workspaceId, workspaceId)))
+    .where(and(eq(orders.workspaceId, workspaceId), inArray(orders.id, [...fixes.keys()])))
+    .orderBy(asc(orders.dueDate), asc(orders.number), desc(drafts.updatedAt));
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    if (seen.has(row.orderId)) return [];
+    seen.add(row.orderId);
+    return [{ ...row, fix: fixes.get(row.orderId) ?? "" }];
+  });
+}
+
+export type FixRequest = Awaited<ReturnType<typeof listFixes>>[number];
 
 export async function findDraft(db: Db, workspaceId: string, draftId: string): Promise<DraftRow | null> {
   const [row] = await db
@@ -63,15 +93,16 @@ export async function findDraft(db: Db, workspaceId: string, draftId: string): P
 export async function getDraftDetail(db: Db, workspaceId: string, draftId: string) {
   const draft = await findDraft(db, workspaceId, draftId);
   if (!draft) return null;
-  const [versions, order] = await Promise.all([
+  const [versions, order, fixes] = await Promise.all([
     db
       .select()
       .from(draftVersions)
       .where(and(eq(draftVersions.workspaceId, workspaceId), eq(draftVersions.draftId, draftId)))
       .orderBy(desc(draftVersions.version)),
     draft.orderId ? findOrder(db, workspaceId, draft.orderId) : Promise.resolve(null),
+    openFixes(db, workspaceId),
   ]);
-  return { draft, versions, order };
+  return { draft, versions, order, fix: (order && fixes.get(order.id)) || null };
 }
 
 export interface NewDraft {

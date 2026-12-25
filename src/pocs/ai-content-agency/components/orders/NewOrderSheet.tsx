@@ -17,26 +17,31 @@ export function NewOrderSheet({
   used,
   today,
   template,
+  via = "desk",
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   plan: PlanId;
   used: number;
   today: string;
   template: OrderRow | null;
+  via?: "client" | "desk";
 }) {
   const plan = PLANS[planId];
   const left = plan.monthlyQuota === null ? null : Math.max(0, plan.monthlyQuota - used);
   // A plan change since then can rule the old kind out.
   const kind = template && plan.kinds.includes(template.kind) ? template.kind : "blog";
+  const client = via === "client";
   return (
-    <div className={styles.requestLayout}>
+    <div className={client ? undefined : styles.requestLayout}>
       {/* The fields keep what was typed, so another starting point needs a fresh form. */}
       <OrderForm
         key={template?.id ?? "blank"}
         action={action}
         minDate={today}
         allowedKinds={plan.kinds}
-        submitLabel="의뢰서 접수"
+        via={via}
+        keepAs={`${via}:${template?.id ?? "blank"}`}
+        submitLabel={client ? "글 맡기기" : "의뢰서 접수"}
         defaults={{
           clientName: template?.clientName ?? "",
           industry: template?.industry ?? "",
@@ -51,7 +56,12 @@ export function NewOrderSheet({
           dueDate: addBusinessDays(today, 3),
         }}
       />
-      <aside className={styles.aside} aria-label="접수 안내">
+      {client ? null : <aside className={styles.aside} aria-label="접수 안내">
+        <div className={`${styles.asideBox} ${styles.asideClient}`}>
+          <strong>가게 사장님이신가요?</strong>
+          <span>직접 맡기실 때는 쉬운 말로 된 화면이 따로 있어요.</span>
+          <Link href={`${BASE}/request`}>글 맡기기 화면으로</Link>
+        </div>
         {template ? (
           <div className={styles.asideBox}>
             <strong>{template.clientName}의 지난 의뢰에서 시작해요</strong>
@@ -74,11 +84,11 @@ export function NewOrderSheet({
         <div className={styles.asideBox}>
           <strong>접수 뒤에는</strong>
           <span>
-            의뢰는 접수 → 작성중 → 검수 → 납품완료 순서로 옮겨져요. 상세 페이지에서 버튼 한 번이면 AI가 첫 시안을
-            쓰고, 에디터가 검수한 원고만 납품돼요.
+            의뢰는 접수 → 작성중 → 검수 → 납품완료 순서로 옮겨져요. 의뢰 화면에서 ‘시안 쓰기’를 누르면 첫 시안이
+            만들어지고, 에디터가 검수한 원고만 납품돼요.
           </span>
         </div>
-      </aside>
+      </aside>}
     </div>
   );
 }

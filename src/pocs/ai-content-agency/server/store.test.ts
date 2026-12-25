@@ -7,14 +7,14 @@ import { createTestDatabase, type TestDatabase } from "@/core/testing/database";
 import * as schema from "../db/schema";
 import { SEED_CASES, SEED_ORDERS } from "../db/seed-data";
 import { addDays } from "../domain/dates";
-import { orderInput } from "../domain/inputs";
+import { contactInput, orderInput } from "../domain/inputs";
 import { PLANS } from "../domain/plans";
 import { writeTemplateDraft } from "../domain/templates";
 import { contentAgency } from "../module";
 import { listClientOrders } from "./store/clients";
 import { loadDashboard } from "./store/dashboard";
-import { addVersion, createDraft, deleteDraft, getDraftDetail, linkDraftToOrder, listDrafts, restoreVersion } from "./store/drafts";
-import { createOrder, deleteOrder, findOrder, getOrderDetail, listOrders, moveOrder, updateOrder } from "./store/orders";
+import { addVersion, createDraft, deleteDraft, getDraftDetail, linkDraftToOrder, listDrafts, listFixes, restoreVersion } from "./store/drafts";
+import { createOrder, deleteOrder, findOrder, getOrderDetail, listClientRequests, listOrders, moveOrder, setOrderContact, updateOrder } from "./store/orders";
 import { deleteCase, listCases, publishCase, updateCase } from "./store/portfolio";
 import { createInquiry, currentPlan, deleteInquiry, ordersReceivedThisMonth, recentInquiries, selectPlan } from "./store/plans";
 
@@ -70,6 +70,22 @@ describe("글품 store (PGlite)", () => {
     expect(cases.items.every((c) => c.isSample)).toBe(true);
   });
 
+  it("leads a client back to their own request and takes the contact they left out", async () => {
+    expect(await listClientRequests(t.db, t.workspaceId)).toEqual([]);
+    const desk = await createOrder(t.db, t.workspaceId, newOrder(), today);
+    const own = await createOrder(t.db, t.workspaceId, newOrder({ topic: "우리 가게 소개" }), today, "client");
+    expect(await listClientRequests(t.db, t.workspaceId)).toMatchObject([{ id: own.id, topic: "우리 가게 소개", status: "received" }]);
+    expect(await listClientRequests(t.db, crypto.randomUUID())).toEqual([]);
+
+    const contact = (value: string) => contactInput.safeParse({ orderId: own.id, contactEmail: value });
+    for (const bad of ["", "010-987-6543", "가게로 전화"]) expect(contact(bad).success, bad).toBe(false);
+    for (const good of ["010-9876-5432", "02-123-4567", "shop@example.com"]) expect(contact(good).success, good).toBe(true);
+    await setOrderContact(t.db, t.workspaceId, own.id, "010-9876-5432");
+    expect(await findOrder(t.db, t.workspaceId, own.id)).toMatchObject({ contactEmail: "010-9876-5432", topic: "우리 가게 소개" });
+    await expect(setOrderContact(t.db, crypto.randomUUID(), own.id, "02-123-4567")).rejects.toBeInstanceOf(UserError);
+    for (const { id } of [desk, own]) await deleteOrder(t.db, t.workspaceId, id);
+  });
+
   it("computes the dashboard from the rows", async () => {
     const dashboard = await loadDashboard(t.db, t.workspaceId);
     expect(dashboard.pipeline).toEqual({ received: 3, writing: 3, review: 2, delivered: 8 });
@@ -107,6 +123,34 @@ describe("글품 store (PGlite)", () => {
     // Taking a delivery back clears it.
     await moveOrder(t.db, t.workspaceId, { orderId: id, to: "review" });
     expect((await findOrder(t.db, t.workspaceId, id))?.deliveredAt).toBeNull();
+  });
+
+  it("sends a draft back only with what to fix, and shows it until the draft is handed in again", async () => {
+    const [sample] = await listFixes(t.db, t.workspaceId);
+    expect(sample.clientName).toBe("결 스킨랩");
+    expect(sample.draftId).toBeTruthy();
+
+    const { id } = await createOrder(t.db, t.workspaceId, newOrder(), today);
+    const order = (await findOrder(t.db, t.workspaceId, id))!;
+    const draft = await createDraft(t.db, t.workspaceId, {
+      ...order,
+      orderId: id,
+      content: writeTemplateDraft(order),
+      source: "template",
+      note: "처음 작성",
+    });
+    await moveOrder(t.db, t.workspaceId, { orderId: id, to: "review" });
+    await expect(moveOrder(t.db, t.workspaceId, { orderId: id, to: "writing", note: "  " })).rejects.toThrow("무엇을 고치면");
+    await moveOrder(t.db, t.workspaceId, { orderId: id, to: "writing", note: "가격을 빼 주세요." });
+
+    expect((await listFixes(t.db, t.workspaceId)).find((item) => item.orderId === id)).toMatchObject({ draftId: draft.id, fix: "가격을 빼 주세요." });
+    expect((await getDraftDetail(t.db, t.workspaceId, draft.id))?.fix).toBe("가격을 빼 주세요.");
+    expect((await listOrders(t.db, t.workspaceId)).find((o) => o.id === id)?.fix).toBe("가격을 빼 주세요.");
+    expect((await listDrafts(t.db, t.workspaceId)).find((d) => d.id === draft.id)?.fix).toBe("가격을 빼 주세요.");
+    expect(await listFixes(t.db, crypto.randomUUID())).toEqual([]);
+
+    await moveOrder(t.db, t.workspaceId, { orderId: id, to: "review" });
+    expect((await listFixes(t.db, t.workspaceId)).some((item) => item.orderId === id)).toBe(false);
   });
 
   it("refuses to deliver without a draft", async () => {

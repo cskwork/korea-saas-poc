@@ -4,6 +4,7 @@ import { UserError } from "@/core/actions";
 import { resetModule, seedModuleIfNeeded } from "@/core/modules/lifecycle";
 import { createTestDatabase, type TestDatabase } from "@/core/testing/database";
 import { bookings, customers, schema, services, type MicroSaasSchema } from "../db/schema";
+import { summarizeHistory } from "../domain/stats";
 import { addDays, seoulClock, weekdayOf } from "../domain/time";
 import { ownerBookingSchema, serviceSchema, shopSchema } from "../domain/validation";
 import { microSaasModule } from "../module";
@@ -14,13 +15,14 @@ import {
   cancelGuestBooking,
   createOnlineBooking,
   createOwnerBooking,
+  dayCounts,
   findBooking,
   moveGuestBooking,
   searchBookings,
   setBookingStatus,
   updateBooking,
 } from "./store/bookings";
-import { deleteCustomer, listCustomers } from "./store/customers";
+import { customerHistory, deleteCustomer, listCustomers } from "./store/customers";
 import { createService, deleteService, findShop, listServices, updateService, updateShop } from "./store/shop";
 
 describe("micro-saas store (PGlite)", () => {
@@ -77,7 +79,7 @@ describe("micro-saas store (PGlite)", () => {
     // A 120-minute perm starting at 13:00 would run into the 14:00 booking.
     await expect(online({ serviceId: perm.id, time: 13 * 60, phone: "010-9000-0003" })).rejects.toThrow(/마감/);
     // Cancelling frees the slot again.
-    await setBookingStatus(t.db, t.workspaceId, first.id, "cancelled");
+    await setBookingStatus(t.db, t.workspaceId, first.id, "cancelled", clock);
     await expect(online({ phone: "010-9000-0002" })).resolves.toHaveProperty("id");
   });
 
@@ -110,7 +112,7 @@ describe("micro-saas store (PGlite)", () => {
     const guestDay = addDays(day, 7);
     const { id } = await online({ date: guestDay, time: 11 * 60, phone: "010-9000-0060" });
     await online({ date: guestDay, time: 13 * 60, phone: "010-9000-0061" });
-    await setBookingStatus(t.db, t.workspaceId, id, "confirmed");
+    await setBookingStatus(t.db, t.workspaceId, id, "confirmed", clock);
     const move = (time: number, date = guestDay, at = clock) => moveGuestBooking(t.db, t.workspaceId, { id, date, time }, at);
 
     await expect(move(13 * 60)).rejects.toBeInstanceOf(SlotUnavailableError);
@@ -130,6 +132,41 @@ describe("micro-saas store (PGlite)", () => {
     await expect(cancelGuestBooking(t.db, t.workspaceId, id, clock)).rejects.toThrow("취소된 예약");
   });
 
+  it("keeps a no-show apart from a cancellation, and only once the time has come", async () => {
+    const noShowDay = addDays(day, 14);
+    const { id } = await online({ date: noShowDay, time: 11 * 60, phone: "010-9000-0070" });
+    const press = (minute: number) => setBookingStatus(t.db, t.workspaceId, id, "no_show", { date: noShowDay, minute });
+    await expect(press(10 * 60)).rejects.toThrow("예약 시간 전");
+    await press(11 * 60 + 10);
+    const booking = await findBooking(t.db, t.workspaceId, id);
+    expect(booking?.status).toBe("no_show");
+    const history = await customerHistory(t.db, t.workspaceId, booking!.customerId);
+    expect(summarizeHistory(history, { date: addDays(noShowDay, 1), minute: 0 })).toMatchObject({ visits: 0, cancellations: 0, noShows: 1, next: null });
+    const found = await searchBookings(t.db, t.workspaceId, { when: "all", status: "no_show", query: "" }, clock, { limit: 10 });
+    expect(found.rows.map((row) => row.id)).toEqual([id]);
+    expect((await dayCounts(t.db, t.workspaceId, noShowDay, noShowDay))[0]?.active ?? 0).toBe(
+      (await bookingsOn(t.db, t.workspaceId, noShowDay)).filter((b) => b.id !== id && b.status !== "cancelled").length,
+    );
+  });
+
+  it("turns a missed visit moved to a time ahead into a confirmed booking that needs a free seat", async () => {
+    const missedDay = addDays(day, 21);
+    const { id } = await online({ date: missedDay, time: 11 * 60, phone: "010-9000-0071" });
+    const now = { date: missedDay, minute: 12 * 60 };
+    await setBookingStatus(t.db, t.workspaceId, id, "no_show", now);
+    await online({ date: missedDay, time: 15 * 60, phone: "010-9000-0072" });
+    const move = (time: number) =>
+      updateBooking(t.db, t.workspaceId, { id, date: missedDay, time, serviceId: null, memo: "", allowOverlap: false }, now);
+
+    // Correcting the time of a visit that is still past leaves the record as it is.
+    expect(await move(10 * 60)).toEqual({ previous: "no_show", status: "no_show" });
+    await expect(move(15 * 60)).rejects.toThrow("겹쳐도 저장");
+    expect((await findBooking(t.db, t.workspaceId, id))?.status).toBe("no_show");
+    expect(await move(17 * 60)).toEqual({ previous: "no_show", status: "confirmed" });
+    // The seat is held again, so nobody else can take it.
+    await expect(online({ date: missedDay, time: 17 * 60, phone: "010-9000-0073" })).rejects.toThrow("마감");
+  });
+
   it("lets the owner book over a full slot only on purpose", async () => {
     const input = ownerBookingSchema.parse({
       customerName: "전화 손님",
@@ -143,7 +180,7 @@ describe("micro-saas store (PGlite)", () => {
     const { id } = await createOwnerBooking(t.db, t.workspaceId, { ...input, allowOverlap: true });
     expect(await findBooking(t.db, t.workspaceId, id)).toMatchObject({ status: "confirmed", source: "owner" });
     // Moving it to a free slot needs no override.
-    await updateBooking(t.db, t.workspaceId, { id, date: day, time: 17 * 60, serviceId: null, memo: "옮김", allowOverlap: false });
+    await updateBooking(t.db, t.workspaceId, { id, date: day, time: 17 * 60, serviceId: null, memo: "옮김", allowOverlap: false }, clock);
     expect(await findBooking(t.db, t.workspaceId, id)).toMatchObject({ startMinute: 17 * 60, memo: "옮김", price: 15_000 });
   });
 
@@ -192,7 +229,7 @@ describe("micro-saas store (PGlite)", () => {
       clock,
     );
     expect(await findBooking(t.db, t.workspaceId, theirs.id)).toBeUndefined();
-    await expect(setBookingStatus(t.db, t.workspaceId, theirs.id, "cancelled")).rejects.toBeInstanceOf(UserError);
+    await expect(setBookingStatus(t.db, t.workspaceId, theirs.id, "cancelled", clock)).rejects.toBeInstanceOf(UserError);
     await expect(cancelGuestBooking(t.db, t.workspaceId, theirs.id, clock)).rejects.toThrow("찾을 수 없어요");
     await expect(online({ time: 18 * 60, phone: "010-9000-0041" })).resolves.toHaveProperty("id");
     // Another shop's service id cannot be booked here.

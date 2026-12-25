@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { StorageNotice } from "@/core/modules/StorageNotice";
+import { OpenAtTop } from "@/core/navigation/OpenAtTop";
 import { Shell } from "@/pocs/smart-store/components/shell/Shell";
 import { meta } from "@/pocs/smart-store/meta";
 import { smartStore } from "@/pocs/smart-store/module";
@@ -17,6 +18,7 @@ export default async function SmartStoreLayout({ children }: { children: ReactNo
   const waiting = await getWaitingCount();
   return (
     <>
+      <OpenAtTop />
       <StorageNotice module={smartStore} />
       <Shell waiting={waiting}>{children}</Shell>
     </>

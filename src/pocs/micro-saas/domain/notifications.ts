@@ -1,17 +1,18 @@
 import type { BookingStatus } from "../db/schema";
-import { formatLongDayLabel, formatMinute, relativeDayLabel, type Clock } from "./time";
+import { addDays, formatLongDayLabel, formatMinute, relativeDayLabel, type Clock } from "./time";
 
 /**
  * KakaoTalk 알림톡 previews. The shop picks a notice type; the preview is filled from a
  * real upcoming booking. Nothing is sent from this demo.
  */
 
-export const NOTICE_TYPES = ["confirm", "reminder", "cancel"] as const;
+export const NOTICE_TYPES = ["confirm", "reminder", "missed", "cancel"] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export const NOTICE_LABEL: Record<NoticeType, string> = {
   confirm: "예약 확인",
   reminder: "리마인더",
+  missed: "안 오신 손님",
   cancel: "예약 취소",
 };
 
@@ -27,7 +28,12 @@ interface Candidate {
 }
 
 /** Status a notice of this type is naturally about. */
-const WANTED: Record<NoticeType, BookingStatus> = { confirm: "confirmed", reminder: "confirmed", cancel: "cancelled" };
+const WANTED: Record<NoticeType, BookingStatus> = {
+  confirm: "confirmed",
+  reminder: "confirmed",
+  missed: "no_show",
+  cancel: "cancelled",
+};
 
 /** Whether the notice says what is true of the booking: "취소되었습니다" only for a cancelled one. */
 export function noticeFits(type: NoticeType, status: BookingStatus): boolean {
@@ -39,6 +45,16 @@ export function upcomingCandidates<T extends Candidate>(rows: readonly T[], cloc
   return rows
     .filter((r) => r.date > clock.date || (r.date === clock.date && r.startMinute >= clock.minute))
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute);
+}
+
+/** How far back a missed visit is still worth writing about. */
+export const MISSED_DAYS = 7;
+
+/** Customers who did not come lately, latest first. */
+export function missedVisits<T extends Candidate>(rows: readonly T[], clock: Clock): T[] {
+  return rows
+    .filter((r) => r.status === "no_show" && r.date >= addDays(clock.date, -MISSED_DAYS))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.startMinute - a.startMinute);
 }
 
 /** The booking a notice type previews by default: the next one in the matching status, else the next active one. */
@@ -93,6 +109,17 @@ export function composeNotice(type: NoticeType, input: NoticeInput, today: strin
         voided: false,
         note: "방문이 어려우시면 미리 연락 부탁드립니다.",
         buttons: ["길찾기"],
+      };
+    }
+    case "missed": {
+      const day = relativeDayLabel(input.date, today);
+      return {
+        title: "예약 시간 안내",
+        lines: [`${greeting}.`, `${day} ${formatMinute(input.startMinute)} 예약에 못 오신 것 같아 연락드려요.`],
+        details: when,
+        voided: false,
+        note: "편하신 날짜를 알려 주시면 예약을 다시 잡아 드릴게요.",
+        buttons: ["다시 예약하기"],
       };
     }
     case "cancel":

@@ -17,6 +17,7 @@ type PageData = Awaited<ReturnType<typeof getGuestBooking>>;
 const HEADLINE: Record<BookingStatus, { title: string; note: string }> = {
   pending: { title: "매장에서 확인하고 있어요", note: "매장이 확정하면 이 화면의 도장이 ‘확정’으로 바뀌어요." },
   confirmed: { title: "예약이 확정되었어요", note: "예약 시간에 맞춰 방문해 주세요." },
+  no_show: { title: "예약 시간이 지났어요", note: "다시 방문하시려면 새로 예약해 주세요." },
   cancelled: { title: "취소된 예약이에요", note: "다시 방문하시려면 새로 예약해 주세요." },
 };
 
@@ -37,7 +38,7 @@ export function GuestBookingPage({ data }: { data: PageData }) {
     <BookFrame skipLabel="예약 내용으로 건너뛰기">
       <header className={`${styles.shop} ${styles.shopBody}`}>
         <h1 className={styles.shopName}>
-          {shop.name} <span className={ui.tag}>샘플 매장</span>
+          {shop.name}
         </h1>
         <p className={styles.line}>
           <Icon name="pin" />
@@ -125,7 +126,9 @@ export function GuestBookingPage({ data }: { data: PageData }) {
               </div>
               <div>
                 <dt>예약자</dt>
-                <dd>{booking.customerName}</dd>
+                <dd>
+                  {booking.customerName} · {booking.customerPhone}
+                </dd>
               </div>
               {booking.memo ? (
                 <div>

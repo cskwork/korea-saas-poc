@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderOpen, RefreshCw, Sparkles } from "lucide-react";
+import { FolderOpen, PenLine, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import type { ActionState } from "@/core/actions";
@@ -254,12 +254,12 @@ export function Generator({ orders, initialOrderId, aiMode }: { orders: OpenOrde
 
         {state.status === "error" ? <Notice tone="error">{state.message}</Notice> : null}
         <button type="submit" className={buttonClass("primary")} disabled={pending} data-pending={pending}>
-          <PendingLabel pending={pending} idle="시안 쓰기" busy="시안 쓰는 중…" icon={<Sparkles size={18} aria-hidden="true" />} />
+          <PendingLabel pending={pending} idle="시안 쓰기" busy="시안 쓰는 중…" icon={<PenLine size={18} aria-hidden="true" />} />
         </button>
         <p className={styles.composerNote}>
           {aiMode === "claude"
             ? "Claude가 쓰고, 쓴 시안은 원고함에 저장돼요. 보통 10–30초 걸려요."
-            : "API 키가 없어 기본 템플릿이 써요. 구조와 키워드는 맞추고, 사실은 [확인 필요]로 비워 둬요."}
+            : "체험판은 실시간 AI 대신 기본 양식으로 써요. 적어 준 가격·시간·특징은 넣고, 모르는 사실은 [확인 필요]로 비워 둬요."}
         </p>
       </form>
 
@@ -336,7 +336,7 @@ export function Generator({ orders, initialOrderId, aiMode }: { orders: OpenOrde
               <ul>
                 <li>주제는 누가 무엇을 파는지 드러나게: “성수동 소금빵 맛집”보다 “새벽에 굽는 성수동 소금빵”.</li>
                 <li>키워드는 고객이 실제로 검색할 말로 두세 개.</li>
-                <li>AI는 가격·수치·후기를 지어내지 않고 [확인 필요]로 남겨요. 검수 때 채워 주세요.</li>
+                <li>적지 않은 가격·수치·후기는 지어내지 않고 [확인 필요]로 남겨요. 검수 때 채워 주세요.</li>
               </ul>
             </div>
           </>

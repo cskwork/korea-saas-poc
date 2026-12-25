@@ -73,6 +73,18 @@
   background: var(--wait-soft);
 }
 
+/* An empty chair: the box is open where the customer should have been. */
+.noShow {
+  width: 56px;
+  height: 34px;
+  border: 2px solid currentColor;
+  border-inline-style: dotted;
+  font-size: var(--t-caption);
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
 .roundSeal {
   display: block;
   color: var(--seal);
@@ -148,6 +160,12 @@
 
 .mark-pending {
   border: 1.5px dashed var(--wait);
+}
+
+.mark-no_show {
+  border: 2px dotted var(--ink-2);
+  width: 14px;
+  height: 9px;
 }
 
 .mark-cancelled {

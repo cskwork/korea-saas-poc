@@ -1,9 +1,10 @@
-import { and, asc, count, desc, eq, gte, ilike, lte, min, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, lte, min, or, sql, type SQL } from "drizzle-orm";
 import { UserError } from "@/core/actions";
 import { SLOT_PROBLEM_MESSAGES, checkOnlineSlot, checkSlot, type Occupant, type ShopHours } from "../../domain/availability";
 import type { BookingFilter } from "../../domain/booking-filter";
 import { guestAccess } from "../../domain/guest";
-import { daysInMonth, formatMinute, isMonthKey, type Clock } from "../../domain/time";
+import { isExpected } from "../../domain/status";
+import { daysInMonth, formatMinute, hasBegun, isMonthKey, type Clock } from "../../domain/time";
 import type {
   BookingUpdateInput,
   OnlineBookingInput,
@@ -75,6 +76,10 @@ export async function bookingsBetween(db: Db, workspaceId: string, from: string,
     .orderBy(asc(bookings.date), asc(bookings.startMinute), asc(bookings.createdAt));
 }
 
+/** Compared as text: a database whose migration is still pending does not know the newest status yet. */
+const statusIs = (status: BookingStatus) => sql`${bookings.status}::text = ${status}`;
+const expected = inArray(bookings.status, ["pending", "confirmed"]);
+
 const stillAhead = (clock: Clock) =>
   sql`(${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} >= ${clock.minute}))`;
 
@@ -96,7 +101,7 @@ export async function searchBookings(
   const matches = and(
     eq(bookings.workspaceId, workspaceId),
     inPeriod(filter.when, clock),
-    filter.status === "any" ? undefined : eq(bookings.status, filter.status),
+    filter.status === "any" ? undefined : statusIs(filter.status),
     filter.query ? or(matchesCustomer(filter.query), ilike(bookings.serviceName, likePattern(filter.query))) : undefined,
   );
   const order = filter.when === "upcoming" ? asc : desc;
@@ -165,12 +170,12 @@ export interface DayCount {
   pending: number;
 }
 
-/** Non-cancelled and pending counts per day in a date range (the month grid). */
+/** Expected and pending counts per day in a date range (the month grid). */
 export async function dayCounts(db: Db, workspaceId: string, from: string, to: string): Promise<DayCount[]> {
   return db
     .select({
       date: bookings.date,
-      active: sql<number>`count(*) filter (where ${bookings.status} <> 'cancelled')`.mapWith(Number),
+      active: sql<number>`count(*) filter (where ${bookings.status} in ('pending', 'confirmed'))`.mapWith(Number),
       pending: sql<number>`count(*) filter (where ${bookings.status} = 'pending')`.mapWith(Number),
     })
     .from(bookings)
@@ -178,7 +183,7 @@ export async function dayCounts(db: Db, workspaceId: string, from: string, to: s
     .groupBy(bookings.date);
 }
 
-/** Non-cancelled bookings dated in a range (plan usage). */
+/** Expected bookings dated in a range (plan usage). */
 export async function countActiveBetween(db: Db, workspaceId: string, from: string, to: string): Promise<number> {
   const [row] = await db
     .select({ n: count() })
@@ -186,7 +191,7 @@ export async function countActiveBetween(db: Db, workspaceId: string, from: stri
     .where(
       and(
         eq(bookings.workspaceId, workspaceId),
-        ne(bookings.status, "cancelled"),
+        expected,
         gte(bookings.date, from),
         lte(bookings.date, to),
       ),
@@ -392,9 +397,15 @@ export class SlotUnavailableError extends UserError {
 /**
  * Moves a booking or changes its service or memo; status changes go through stamps.
  * Keeping the service keeps the booked price; picking another service takes its current snapshot.
+ * A missed visit moved to a time still ahead is a new appointment: it is 확정 again and needs a free seat.
  */
-export async function updateBooking(db: Db, workspaceId: string, input: BookingUpdateInput): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function updateBooking(
+  db: Db,
+  workspaceId: string,
+  input: BookingUpdateInput,
+  clock: Clock,
+): Promise<{ previous: BookingStatus; status: BookingStatus }> {
+  return db.transaction(async (tx) => {
     const shop = await lockShop(tx, workspaceId);
     const existing = await findBooking(tx, workspaceId, input.id);
     if (!existing) throw new UserError("예약을 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.");
@@ -412,7 +423,8 @@ export async function updateBooking(db: Db, workspaceId: string, input: BookingU
       : {};
     const durationMinutes = changedService?.durationMinutes ?? existing.durationMinutes;
     const moved = input.date !== existing.date || input.time !== existing.startMinute || changedService !== null;
-    if (moved && existing.status !== "cancelled") {
+    const status = existing.status === "no_show" && !hasBegun(input.date, input.time, clock) ? "confirmed" : existing.status;
+    if ((moved || status !== existing.status) && isExpected(status)) {
       const check = checkSlot({
         date: input.date,
         startMinute: input.time,
@@ -427,8 +439,9 @@ export async function updateBooking(db: Db, workspaceId: string, input: BookingU
     }
     await tx
       .update(bookings)
-      .set({ ...snapshot, date: input.date, startMinute: input.time, memo: input.memo, updatedAt: new Date() })
+      .set({ ...snapshot, date: input.date, startMinute: input.time, status, memo: input.memo, updatedAt: new Date() })
       .where(and(eq(bookings.id, input.id), eq(bookings.workspaceId, workspaceId)));
+    return { previous: existing.status, status };
   });
 }
 
@@ -438,9 +451,13 @@ export async function setBookingStatus(
   workspaceId: string,
   id: string,
   status: BookingStatus,
+  clock: Clock,
 ): Promise<{ previous: BookingStatus; customerName: string; startMinute: number; date: string }> {
   const existing = await findBooking(db, workspaceId, id);
   if (!existing) throw new UserError("예약을 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.");
+  if (status === "no_show" && !hasBegun(existing.date, existing.startMinute, clock)) {
+    throw new UserError("아직 예약 시간 전이에요. 시간이 지난 뒤에 ‘안 오심’을 눌러 주세요.");
+  }
   if (existing.status !== status) {
     await db
       .update(bookings)

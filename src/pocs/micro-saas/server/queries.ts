@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getModuleContext } from "@/core/modules/context";
-import { BOOKING_WINDOW_DAYS, dateStrip, dayAvailability, isClosedDay } from "../domain/availability";
+import { BOOKING_WINDOW_DAYS, dateStrip, dayAvailability, isClosedDay, overlapping } from "../domain/availability";
 import type { Shop } from "../db/schema";
 import { BOOKING_PAGE_SIZE, type BookingFilter } from "../domain/booking-filter";
 import type { CustomerListParams } from "../domain/customer-list";
@@ -11,8 +11,10 @@ import { guestAccess } from "../domain/guest";
 import {
   NOTICE_TYPES,
   composeNotice,
+  MISSED_DAYS,
   defaultCandidate,
   isNoticeType,
+  missedVisits,
   noticeQueue,
   noticeText,
   upcomingCandidates,
@@ -20,10 +22,12 @@ import {
 } from "../domain/notifications";
 import { monthReport, previousMonth, readReport } from "../domain/report";
 import { revisitOf } from "../domain/revisit";
+import { isExpected } from "../domain/status";
 import { nextToCome, summarizeHistory, tally, weekSeries } from "../domain/stats";
 import {
   addDays,
   daysInMonth,
+  hasBegun,
   isDateKey,
   isMonthKey,
   monthGrid,
@@ -48,6 +52,7 @@ import {
   searchBookings,
   type BookingRow,
 } from "./store/bookings";
+import { ownBookingIds } from "./own-bookings";
 import { countCustomers, customerHistory, findCustomer, listCustomers } from "./store/customers";
 import { findService, findShop, listServices } from "./store/shop";
 
@@ -221,9 +226,11 @@ export async function getNotificationPreview(params: { type?: string; booking?: 
   const type: NoticeType = isNoticeType(params.type) ? params.type : NOTICE_TYPES[0];
   const [shop, soon] = await Promise.all([
     findShop(db, workspaceId),
-    bookingsBetween(db, workspaceId, now.date, addDays(now.date, 30)),
+    bookingsBetween(db, workspaceId, addDays(now.date, -MISSED_DAYS), addDays(now.date, 30)),
   ]);
-  const candidates = upcomingCandidates(soon, now).slice(0, 40);
+  const missed = missedVisits(soon, now);
+  // A notice about a missed visit is only ever about one: without any, there is nothing to preview.
+  const candidates = type === "missed" ? [...missed] : upcomingCandidates(soon, now).slice(0, 40);
   const requested =
     params.booking && idSchema.safeParse(params.booking).success
       ? (candidates.find((c) => c.id === params.booking) ?? (await findBooking(db, workspaceId, params.booking)))
@@ -264,6 +271,7 @@ export async function getNotificationPreview(params: { type?: string; booking?: 
     message,
     text: message ? noticeText(message, shop.name) : null,
     queue: {
+      missed: missed.map((row) => toSend(row, "missed")),
       reminderDate: queue.reminders?.date ?? null,
       reminders: (queue.reminders?.rows ?? []).map((row) => toSend(row, "reminder")),
       cancelled: queue.cancelled.map((row) => toSend(row, "cancel")),
@@ -327,12 +335,18 @@ export type OpenSlots = Awaited<ReturnType<typeof openSlots>>;
 
 export async function getBookingPage(params: { service?: string; date?: string; time?: string }) {
   const { db, workspaceId } = await context();
-  const [shop, services] = await Promise.all([
+  const ownIds = await ownBookingIds();
+  const [shop, services, ...mine] = await Promise.all([
     findShop(db, workspaceId),
     listServices(db, workspaceId, { activeOnly: true }),
+    ...ownIds.map((id) => findBooking(db, workspaceId, id)),
   ]);
   const service = services.find((s) => s.id === params.service);
-  return { shop, services, service, slots: service ? await openSlots(shop, service, params) : undefined };
+  /** This customer's visits still to come, the nearest first. */
+  const own = mine
+    .filter((b): b is BookingRow => b !== undefined && isExpected(b.status) && !hasBegun(b.date, b.startMinute, clock()))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute);
+  return { shop, services, own, service, slots: service ? await openSlots(shop, service, params) : undefined };
 }
 
 const JUST_MOVED_MS = 60_000;
@@ -368,7 +382,7 @@ export async function getSlots(params: { date: string; serviceId: string; exclud
     findService(db, workspaceId, params.serviceId),
   ]);
   if (!service) return null;
-  const occupants = (await occupantsOn(db, workspaceId, params.date)).filter((o) => o.id !== params.excludeId);
+  const occupants = (await bookingsOn(db, workspaceId, params.date)).filter((o) => o.id !== params.excludeId);
   const view = dayAvailability({
     date: params.date,
     hours: hoursOf(shop),
@@ -377,7 +391,8 @@ export async function getSlots(params: { date: string; serviceId: string; exclud
     // The owner can write down earlier bookings too, so nothing is "past" on the slip.
     clock: { date: params.date, minute: -1 },
   });
-  return { ...view, seats: shop.seats };
+  const who = (minute: number) => overlapping(occupants, minute, service.durationMinutes).map((o) => o.customerName);
+  return { ...view, slots: view.slots.map((slot) => ({ ...slot, who: slot.taken > 0 ? who(slot.minute) : [] })), seats: shop.seats };
 }
 
 export type SlotResponse = NonNullable<Awaited<ReturnType<typeof getSlots>>>;

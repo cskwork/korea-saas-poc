@@ -33,7 +33,7 @@ it("awaits persistence before notifying the renderer and navigating away from a 
     finish();
     expect((await result).status).toBe("success");
     expect(hooks.refresh).toHaveBeenCalledOnce();
-    expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/ai-content-agency\/orders\/[a-f0-9-]+$/));
+    expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/ai-content-agency\/orders\/[a-f0-9-]+\?new=1$/));
   } finally {
     finish();
     vi.unstubAllGlobals();

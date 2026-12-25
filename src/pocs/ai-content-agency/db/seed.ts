@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Database } from "@/core/db/connection";
 import { seoulDateKey } from "@/core/format";
 import { addDays } from "../domain/dates";
-import { statusIndex } from "../domain/pipeline";
+import { revisionNote, statusIndex } from "../domain/pipeline";
 import { writeTemplateDraft } from "../domain/templates";
 import { SEED_CASES, SEED_CLIENTS, SEED_ORDERS, type SeedOrder } from "./seed-data";
 import * as schema from "./schema";
@@ -67,11 +67,16 @@ export async function seedAgency(db: Db, workspaceId: string, now: Date = new Da
     eventRows.push({ workspaceId, orderId, status: "received", note: "의뢰서 접수", createdAt: receivedAt });
     if (timeline.writing) eventRows.push({ workspaceId, orderId, status: "writing", note: "시안 작성 시작", createdAt: timeline.writing });
     if (timeline.review) eventRows.push({ workspaceId, orderId, status: "review", note: "검수 요청", createdAt: timeline.review });
+    if (seed.fix && timeline.writing) {
+      const asked = past(at(day(-1), 16, 40));
+      eventRows.push({ workspaceId, orderId, status: "review", note: "검수 요청", createdAt: new Date(asked.getTime() - 2 * 3_600_000) });
+      eventRows.push({ workspaceId, orderId, status: "writing", note: revisionNote(seed.fix), createdAt: asked });
+    }
     if (timeline.delivered) eventRows.push({ workspaceId, orderId, status: "delivered", note: "고객에게 납품", createdAt: timeline.delivered });
 
     if (!timeline.writing) return;
     const draftId = crypto.randomUUID();
-    const brief = { ...seed, clientName: client.name, industry: client.industry };
+    const brief = { ...seed, clientName: client.name, industry: client.industry, notes: seed.brief };
     const first = writeTemplateDraft(brief);
     const versions: { title: string; body: string; source: DraftSource; note: string; createdAt: Date }[] = [
       { ...first, source: "template", note: "처음 작성", createdAt: timeline.writing },

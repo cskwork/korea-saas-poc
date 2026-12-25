@@ -1,4 +1,5 @@
 import type { BookingStatus } from "../db/schema";
+import { isExpected } from "./status";
 import { SLOT_MINUTES, addDays, daysBetween, hasBegun, slotSpan, slotStarts, weekdayOf, type Clock } from "./time";
 
 /**
@@ -40,7 +41,7 @@ export interface DayAvailability {
 const coveredSlots = (startMinute: number, durationMinutes: number) =>
   Array.from({ length: slotSpan(durationMinutes) }, (_, i) => startMinute + i * SLOT_MINUTES);
 
-const isActive = (o: Occupant) => o.status !== "cancelled";
+const isActive = (o: Occupant) => isExpected(o.status);
 
 export function isClosedDay(hours: ShopHours, date: string): boolean {
   return hours.closedWeekdays.includes(weekdayOf(date));
@@ -59,7 +60,7 @@ export function occupancy(bookings: readonly Occupant[]): Map<number, number> {
 }
 
 /** Active bookings that share at least one slot with a booking at `startMinute` lasting `durationMinutes`. */
-export function overlapping(bookings: readonly Occupant[], startMinute: number, durationMinutes: number): Occupant[] {
+export function overlapping<T extends Occupant>(bookings: readonly T[], startMinute: number, durationMinutes: number): T[] {
   const wanted = new Set(coveredSlots(startMinute, durationMinutes));
   return bookings.filter(
     (b) => isActive(b) && coveredSlots(b.startMinute, b.durationMinutes).some((slot) => wanted.has(slot)),

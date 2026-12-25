@@ -66,8 +66,11 @@ PGlite는 진짜 Postgres(WASM)라서 SQL·마이그레이션·제약 조건이 
 데모를 공개 배포하면 방문자끼리 데이터가 섞이면 안 됩니다. 그래서 모든 모듈 데이터는 **워크스페이스**에 속합니다.
 
 1. `src/proxy.ts`가 첫 요청에 무작위 UUID 쿠키(`ksp_ws`, httpOnly, 1년)를 발급합니다.
-2. `getModuleContext(module)`이 워크스페이스 행을 보장하고(한 시간에 한 번만 `last_seen_at` 갱신),
-   그 워크스페이스에서 이 모듈이 처음이면 **시드를 한 번만** 실행합니다(트랜잭션 + 기본키로 동시 요청에도 1회).
+2. `getModuleContext(module)`이 그 방문자의 행이 있는 DB를 고릅니다([ADR 0004](adr/0004-visitor-changes-in-the-browser.md)).
+   - 로컬 PGlite 폴더: 그대로 씁니다. 모듈이 처음이면 **시드를 한 번만** 실행합니다(트랜잭션 + 기본키로 동시 요청에도 1회).
+   - 공유 Postgres에 이미 행이 있는 방문자, 다른 사람이 주소로 여는 모듈(`opensToOthers`): Postgres를 씁니다.
+   - 그 밖의 방문자: 어느 인스턴스에서나 같은 샘플에, 브라우저가 쿠키(`ksp_changes_*`)로 들고 온 변경분을 얹은 메모리 사본을 씁니다.
+     액션이 성공하면 달라진 행만 다시 쿠키에 적습니다.
 3. 모든 쿼리는 `workspaceId`로 필터링하고, 모든 수정/삭제는 `id`와 `workspaceId`를 함께 맞춥니다.
 4. 30일(`WORKSPACE_TTL_DAYS`) 동안 쓰지 않은 워크스페이스는 Vercel Cron(`/api/cron/purge-workspaces`)이 지우고,
    `ON DELETE CASCADE`로 모듈 데이터도 함께 정리됩니다.
@@ -198,7 +201,7 @@ export const createOrder = formAction(orderInput, async (input) => {
 | 항목 | 위치 |
 |---|---|
 | 헬스 체크 | `GET /api/health` — DB 드라이버·연결·쓰기 가능 여부·오류 코드·AI 상태. 쓰기가 안 되면 `degraded`, 연결이 안 되면 503 |
-| DB 장애 대응 | `src/core/db/failover.ts` — `DATABASE_URL`의 DB가 요청을 처리하지 못하면 인스턴스 메모리의 PGlite로 전환하고(끊긴 연결은 한 번 더 시도한 뒤) 5분 뒤 다시 확인. 전환 중에는 `StorageNotice`가 임시 데이터임을 알림. 업무 규칙 오류(제약 위반 등)는 전환하지 않음 |
+| DB 장애 대응 | `src/core/db/failover.ts` — `DATABASE_URL`의 DB가 요청을 처리하지 못하면 인스턴스 메모리의 PGlite로 전환하고(끊긴 연결은 한 번 더 시도한 뒤) 5분 뒤 다시 확인. 전환 중에는 Postgres에 자기 행이 있는 방문자에게 `StorageNotice`가 샘플 데이터임을 알림. 업무 규칙 오류(제약 위반 등)는 전환하지 않음 |
 | 봇 방문 | `src/proxy.ts` — 검색 봇에는 새 워크스페이스를 만들지 않고 공용 워크스페이스를 보여 줌 |
 | 워크스페이스 정리 | Vercel Cron → `GET /api/cron/purge-workspaces` (`CRON_SECRET` 필요) |
 | 보안 헤더 | `next.config.ts` (nosniff, frame, referrer, permissions, HSTS) |

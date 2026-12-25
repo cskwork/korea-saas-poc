@@ -18,8 +18,9 @@ export function focusFirstInvalid(form: HTMLFormElement | null) {
 /**
  * Runs a server form action from onSubmit inside a transition, so the form keeps what
  * the person typed when validation fails (a plain `<form action>` would reset it).
+ * `prepare` can finish the data before it is sent.
  */
-export function useActionForm<T = undefined>(action: FormActionFn<T>) {
+export function useActionForm<T = undefined>(action: FormActionFn<T>, prepare?: (formData: FormData) => void) {
   const [state, dispatch, pending] = useActionState<ActionState<T>, FormData>(action, idle);
   const formRef = useRef<HTMLFormElement | null>(null);
 
@@ -31,6 +32,7 @@ export function useActionForm<T = undefined>(action: FormActionFn<T>) {
     event.preventDefault();
     formRef.current = event.currentTarget;
     const formData = new FormData(event.currentTarget);
+    prepare?.(formData);
     startTransition(() => dispatch(formData));
   };
 

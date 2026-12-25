@@ -44,6 +44,11 @@ with "AI가 초안을 쓰고 에이전시가 편집·납품"]**
   and 네이버·구글 검색 광고 문구, 배너 문구.
 - Pipeline statuses, in order: 접수 → 작성중 → 검수 → 납품완료. Each order has a due date (마감일).
 - Requests carry: client (상호), industry (업종), content kind, topic, tone, length, keywords, notes.
+- A client has their own door: `/request` asks guided questions in plain words, and `/orders/<id>/receipt` shows what was
+  received and when it comes. A contact is a phone number or an email address; one left out can be added on the receipt, and
+  `/request` lists what this browser already sent. The console (`/orders/new`, `/orders/<id>`) is for the agency.
+- Sending a draft back from 검수 needs a note on what to fix. Open requests lead the overview, the board, 원고함 and the
+  editing screen until the draft is sent to 검수 again.
 - Monthly plans cap the number of orders: 스타터 월 10건, 프로 월 30건, 엔터프라이즈 무제한 (from the
   legacy pricing section).
 - Portfolio is organised by industry (IT/테크, 헬스케어, 뷰티, 가전, F&B, 제조, 펫, 교육 in the legacy data).
@@ -52,7 +57,11 @@ with "AI가 초안을 쓰고 에이전시가 편집·납품"]**
 
 - AI generation goes through the platform helper (`@/core/ai`); with no API key, over quota, or on
   failure, a deterministic Korean template writes the draft. The UI must say which one produced it.
-- Drafts keep every version (AI generation, regeneration, manual edit) and can be restored.
+- The template writes with the facts in the request and marks only what is missing with [확인 필요]. Every clause a client
+  wrote is either in the copy or named in 검수 점검 (favours, bans, questions, and facts an edit took out): none is dropped
+  without a word (`domain/facts.ts`).
+- Drafts keep every version (AI generation, regeneration, manual edit) and can be restored. Unsaved text and a
+  half-written request are kept in the browser (localStorage) until they are saved or sent.
 - In the browser demo, the whole workspace can be saved to a file and restored from it (footer: 백업 받기 / 백업 불러오기).
 - 고객 (`/clients`) groups orders by the client name on the request; there is no separate client record to keep in
   step. A client's page starts the next request from the last one (`/orders/new?from=<order id>`).
@@ -60,7 +69,8 @@ with "AI가 초안을 쓰고 에이전시가 편집·납품"]**
   table says; 스타터 gets the way to the plans.
 - 검수 점검 (`domain/review.ts`) runs on the draft page and before delivery: open [확인 필요] marks, search-ad lengths
   (제목 15자, 설명 45자), wording that needs proof, missing keywords, copied sentences, length. It points at places to
-  look and never blocks a delivery.
+  look and never blocks a delivery; a draft with open marks asks once more before it goes out. Copied, saved and
+  printed text leaves without the work marks.
 - Any version can be read against the one before it (`?v=N&compare=1`), and copy leaves as clipboard text, .txt or print.
 - Plan selection is recorded per workspace; prices come from the legacy POC: 스타터 29만원/월,
   프로 79만원/월, 엔터프라이즈 맞춤 견적. No payment is processed. **[assumption: 스타터 excludes

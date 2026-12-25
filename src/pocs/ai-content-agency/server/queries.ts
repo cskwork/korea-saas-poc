@@ -11,8 +11,8 @@ import { isMonth, monthlyReport } from "../domain/monthly-report";
 import { contentAgency } from "../module";
 import { listClientOrders } from "./store/clients";
 import { loadDashboard } from "./store/dashboard";
-import { DRAFT_SORTS, getDraftDetail, listDrafts, type DraftSort } from "./store/drafts";
-import { findOrder, getOrderDetail, listOpenOrders, listOrders } from "./store/orders";
+import { DRAFT_SORTS, getDraftDetail, listDrafts, listFixes, type DraftSort } from "./store/drafts";
+import { findOrder, getOrderDetail, listClientRequests, listOpenOrders, listOrders } from "./store/orders";
 import { currentPlan, ordersReceivedThisMonth, planHistory, recentInquiries } from "./store/plans";
 import { findCaseForDraft, listCases } from "./store/portfolio";
 
@@ -80,12 +80,13 @@ export async function getNewOrderContext(from?: SearchParam) {
   const { db, workspaceId } = await context();
   const today = seoulDateKey();
   const fromId = single(from);
-  const [plan, used, template] = await Promise.all([
+  const [plan, used, template, requests] = await Promise.all([
     currentPlan(db, workspaceId),
     ordersReceivedThisMonth(db, workspaceId, today),
     fromId && isId(fromId) ? findOrder(db, workspaceId, fromId) : null,
+    listClientRequests(db, workspaceId),
   ]);
-  return { plan, used, today, template };
+  return { plan, used, today, template, requests };
 }
 
 export async function getClients() {
@@ -104,6 +105,12 @@ export async function getMonthlyReport(params: { month?: SearchParam; client?: S
     today,
   });
   return { report, plan };
+}
+
+/** Work a 검수 sent back and is still waiting for. */
+export async function getFixRequests() {
+  const { db, workspaceId } = await context();
+  return listFixes(db, workspaceId);
 }
 
 export async function getDraftLibrary(filters: { q: string; kind?: ContentKind; sort: DraftSort }) {

@@ -6,7 +6,7 @@ import { createFailover, databaseErrorCode, type Failover } from "./failover";
 import * as platformSchema from "./schema";
 
 export type { Database } from "./connection";
-export { databaseErrorCode } from "./failover";
+export { databaseErrorCode, refusesWrites } from "./failover";
 export { platformSchema };
 
 /**
@@ -79,10 +79,19 @@ export const getConnection = (): Promise<Connection> => database().active();
 /** The configured database even during an outage: health checks and maintenance only. */
 export const getPrimaryConnection = (): Promise<Connection> => database().primary();
 
+/**
+ * The in-memory database visitors' copies live in (see core/modules/visitor-copy), or undefined when
+ * this process owns a lasting PGlite directory and can simply keep everything there.
+ */
+export async function getMemoryConnection(): Promise<Connection | undefined> {
+  if (env().DATABASE_URL) return database().standby();
+  return resolvePgliteDir().startsWith("memory://") ? getConnection() : undefined;
+}
+
 /** Runs idempotent work, moving it to the standby database when the primary cannot serve it. */
 export const withDatabase = <T>(work: (connection: Connection) => Promise<T>): Promise<T> => database().run(work);
 
-/** True when what a visitor saves now will not last: the standby, or in-memory PGlite on a server. */
+/** True while the configured database is out, or when a server has none (health check). */
 export async function isStorageTemporary(): Promise<boolean> {
   if (database().onStandby()) return true;
   return Boolean(env().VERCEL) && (await getConnection()).kind === "pglite";
