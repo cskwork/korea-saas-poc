@@ -23,6 +23,8 @@ export interface Failover {
   active(): Promise<Connection>;
   /** The configured database, whatever its state (health check, maintenance jobs). */
   primary(): Promise<Connection>;
+  /** The temporary standby, opened on first use; undefined when there is none. */
+  standby(): Promise<Connection> | undefined;
   /** Runs idempotent `work` on the active connection, and again on the standby if the primary is out. */
   run<T>(work: (connection: Connection) => Promise<T>): Promise<T>;
   onStandby(): boolean;
@@ -40,6 +42,7 @@ export function createFailover(options: FailoverOptions): Failover {
   return {
     onStandby,
     primary: primary.get,
+    standby: () => standby?.get(),
     active: () => (standby && onStandby() ? standby.get() : primary.get()),
     async run(work) {
       if (standby && onStandby()) return work(await standby.get());
@@ -95,6 +98,17 @@ const NETWORK_CODE = /^(ECONN|ENOTFOUND|EAI_|ETIMEDOUT|EHOST|ENET|EPIPE|CONNECT_
 /** A dropped connection or cancelled statement: a second try on a fresh connection often succeeds. */
 const MOMENTARY = new Set(["57P01", "57014", "08006", "ECONNRESET", "EPIPE", "CONNECTION_CLOSED", "CONNECTION_ENDED"]);
 const isMomentary = (error: unknown) => MOMENTARY.has(databaseErrorCode(error) ?? "");
+
+/**
+ * The database still answers but does not take new data: disk or quota full, read-only, or a status
+ * added by a migration that a full database could not apply yet. What it holds can be read.
+ */
+export function refusesWrites(error: unknown): boolean {
+  const code = databaseErrorCode(error) ?? "";
+  return /^(53|25|XX)/.test(code) || (code === "22P02" && /invalid input value for enum/.test(causes(error)));
+}
+
+const causes = (error: unknown): string => (error instanceof Error ? `${error.message}\n${causes(error.cause)}` : "");
 
 export function isDatabaseOutage(error: unknown): boolean {
   const code = databaseErrorCode(error);

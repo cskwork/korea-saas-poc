@@ -92,7 +92,7 @@ export function BookingFilterBar({
         onChange={(event) => go({ status: event.target.value as BookingFilter["status"] })}
       >
         <option value="any">모든 상태</option>
-        {(["pending", "confirmed", "cancelled"] as const).map((status) => (
+        {(["pending", "confirmed", "cancelled", "no_show"] as const).map((status) => (
           <option key={status} value={status}>
             {STATUS_LABEL[status]}
           </option>

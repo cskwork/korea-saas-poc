@@ -42,6 +42,8 @@ export interface SeedOrder {
   created: number;
   due: number;
   delivered?: number;
+  /** What a 검수 asked to be fixed; the order is back in 작성중 for it. */
+  fix?: string;
   /** The editor's final copy for delivered or reviewed work (version 2 of the draft). */
   final?: { title: string; body: string };
 }
@@ -427,6 +429,7 @@ A. 네, 소아 진료도 가능합니다. 보호자와 함께 내원해 주세�
     status: "writing",
     created: -2,
     due: 4,
+    fix: "첫 줄이 길어요. 헤드라인은 15자 안으로 줄이고, ‘리뉴얼’이 무엇이 바뀐 건지 한 줄로 적어 주세요.",
   },
   {
     client: "academy",

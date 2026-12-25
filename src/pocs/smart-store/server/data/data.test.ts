@@ -4,6 +4,7 @@ import { resetModule, seedModuleIfNeeded } from "@/core/modules/lifecycle";
 import { createTestDatabase, type TestDatabase } from "@/core/testing/database";
 import * as schema from "../../db/schema";
 import { HISTORY_DAYS } from "../../db/seed";
+import { countBlanks } from "../../domain/listing-blanks";
 import { templateListingCopy } from "../../domain/listing-copy";
 import { buildPurchaseSheets, formatOrderNo } from "../../domain/purchase";
 import { smartStore } from "../../module";
@@ -35,10 +36,12 @@ describe("smart-store data (seeded workspace)", () => {
     expect(analytics.current.orders).toBeGreaterThan(60);
     expect(analytics.previous.orders).toBeGreaterThan(30);
     expect(analytics.days.at(-1)?.orders).toBeGreaterThanOrEqual(5);
-    expect(analytics.topSellers).toHaveLength(5);
+    expect(analytics.sellers.length).toBeGreaterThanOrEqual(5);
     const listings = await listListings(t.db, t.workspaceId);
     expect(listings).toHaveLength(10);
     expect(listings.every((l) => l.title.length <= 50)).toBe(true);
+    // Nothing on sale shows the buyer an unfilled blank.
+    expect(listings.filter((l) => l.status === "selling" && countBlanks(l.description) > 0)).toEqual([]);
     expect(HISTORY_DAYS).toBe(60);
   });
 
@@ -98,18 +101,25 @@ describe("smart-store data (seeded workspace)", () => {
       copy: templateListingCopy(draft!.copyInput),
       copySource: "template",
     });
-    expect((await getCatalogEntry(t.db, t.workspaceId, pick.id))?.listing).toEqual({ id, status: "selling" });
+    expect((await getCatalogEntry(t.db, t.workspaceId, pick.id))?.listing).toEqual({ id, status: "paused" });
     expect((await catalogListingDraft(t.db, t.workspaceId, pick.id))?.existingListingId).toBe(id);
     expect((await topUnlistedItems(t.db, t.workspaceId, 30)).some((e) => e.id === pick.id)).toBe(false);
 
-    const updated = await updateListing(t.db, t.workspaceId, id, {
-      price: pick.suggestedPrice + 1_000,
-      status: "paused",
+    // The template left blanks, so it is not on sale yet; copy without blanks sells at once.
+    expect((await listListings(t.db, t.workspaceId))[0].id).toBe(id);
+    const ready = await insertListing(t.db, t.workspaceId, {
+      ...{ catalogItemId: null, originalName: "완성된 상품", category: "etc", supplier: null },
+      ...{ cost: 1_000, price: 5_000, shippingCost: 0, copySource: "manual" },
+      copy: { title: "완성된 상품", description: "빈칸 없는 설명", keywords: [], hashtags: [] },
     });
+    expect((await getListing(t.db, t.workspaceId, ready))?.status).toBe("selling");
+    await deleteListing(t.db, t.workspaceId, ready);
+
+    const updated = await updateListing(t.db, t.workspaceId, id, { price: pick.suggestedPrice + 1_000 });
     expect(updated.price).toBe(pick.suggestedPrice + 1_000);
     const entry = await getListing(t.db, t.workspaceId, id);
     expect(entry?.margin.price).toBe(pick.suggestedPrice + 1_000);
-    await expect(createTestOrder(t.db, t.workspaceId, { listingId: id, quantity: 1 })).rejects.toThrow("판매중지");
+    await expect(createTestOrder(t.db, t.workspaceId, { listingId: id, quantity: 1 })).rejects.toThrow("판매중인 상품만");
 
     await deleteListing(t.db, t.workspaceId, id);
     expect(await getListing(t.db, t.workspaceId, id)).toBeNull();
@@ -154,7 +164,7 @@ describe("smart-store data (seeded workspace)", () => {
 
     const [first] = sheet.orders;
     const text = `${first.orderNo},한진,612345678901\n${foreign.orderNo},한진,612345678902`;
-    expect(await shipFromSheet(t.db, t.workspaceId, text)).toEqual({ shipped: 1, skipped: 1 });
+    expect(await shipFromSheet(t.db, t.workspaceId, text)).toEqual({ shipped: 1, skipped: [2] });
     await expect(shipFromSheet(t.db, t.workspaceId, text)).rejects.toThrow("등록할 수 있는 송장이 없어요");
 
     const after = await orderStatusCounts(t.db, t.workspaceId);

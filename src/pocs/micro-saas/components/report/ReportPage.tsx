@@ -110,7 +110,7 @@ function Totals({ report, before }: { report: MonthReport; before: Comparison | 
         <div>
           <dt>취소율</dt>
           <dd>{formatPercent(report.cancelRate)}</dd>
-          <dd className={styles.change}>{report.cancelled}건 취소</dd>
+          <dd className={styles.change}>{report.cancelled}건 취소{report.noShows > 0 ? ` · 안 오심 ${report.noShows}건` : ""}</dd>
         </div>
       </dl>
       <p className={styles.note}>

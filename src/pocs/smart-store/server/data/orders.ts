@@ -162,7 +162,7 @@ export async function createTestOrder(
     .where(and(eq(listings.workspaceId, workspaceId), eq(listings.id, input.listingId)))
     .limit(1);
   if (!listing) throw new UserError("주문할 상품을 찾을 수 없어요.");
-  if (listing.status !== "selling") throw new UserError("판매중지한 상품은 주문을 받을 수 없어요.");
+  if (listing.status !== "selling") throw new UserError("판매중인 상품만 주문을 받을 수 있어요.");
 
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
   const [order] = await db

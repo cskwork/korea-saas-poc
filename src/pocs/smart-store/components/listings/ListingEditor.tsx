@@ -99,7 +99,7 @@ export function ListingEditor({ listing }: { listing: EditableListing }) {
             rows={16}
             required
             errors={errors.description}
-            hint="[도매처 상세페이지에서 확인해 입력] 표시는 도매처 정보로 채워 주세요."
+            hint="[도매처 상세페이지에서 확인해 입력] 표시가 남아 있으면 판매를 시작하지 않아요."
           />
           <InputField
             id="listing-keywords"

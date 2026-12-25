@@ -39,7 +39,7 @@ export function ManualListingForm({ writer }: { writer: "claude" | "template" })
             maxLength={100}
             required
             errors={errors.originalName}
-            hint="도매처에 올라온 이름 그대로 넣으면 AI가 검색용 상품명으로 다듬어요."
+            hint="도매처에 올라온 이름 그대로 넣으면 검색용 상품명으로 다듬어 드려요."
           />
           <SelectField
             id="manual-category"
@@ -106,12 +106,12 @@ export function ManualListingForm({ writer }: { writer: "claude" | "template" })
               ) : (
                 <WandSparkles size={16} strokeWidth={2} aria-hidden />
               )}
-              {pending ? "상품명·설명 쓰는 중…" : "AI로 쓰고 판매 시작"}
+              {pending ? "상품명·설명 쓰는 중…" : "이 가격으로 등록"}
             </button>
             <p className={ui.muted}>
               {writer === "claude"
-                ? "Claude가 상품명·상세설명·키워드·해시태그를 써요."
-                : "AI 키가 없어 기본 템플릿으로 상품명·상세설명·키워드를 채워요."}
+                ? "Claude가 상품명·상세설명·키워드·해시태그를 써요. 빈칸이 있으면 채운 뒤에 판매가 시작돼요."
+                : "기본 양식으로 상품명·상세설명·키워드를 채워요. 도매처에서 확인할 빈칸을 채운 뒤에 판매가 시작돼요."}
             </p>
           </div>
         </div>

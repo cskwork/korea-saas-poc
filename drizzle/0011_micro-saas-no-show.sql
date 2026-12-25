@@ -1,0 +1,1 @@
+ALTER TYPE "micro_saas"."booking_status" ADD VALUE 'no_show';

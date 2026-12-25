@@ -3,6 +3,7 @@ import { UserError } from "@/core/actions";
 import { catalogItems, listings, orders, type Listing } from "../../db/schema";
 import type { SmartStoreDb } from "../../db/types";
 import { SUPPLIER_LABEL, feeRateBp, type Category, type Supplier } from "../../domain/categories";
+import { countBlanks } from "../../domain/listing-blanks";
 import type { ListingCopy, ListingCopyInput } from "../../domain/listing-copy";
 import { computeMargin, type MarginBreakdown } from "../../domain/margin";
 import { containsPattern } from "./shared";
@@ -131,6 +132,7 @@ export interface NewListing {
   copySource: CopySource;
 }
 
+/** Adds a listing. It goes on sale at once only when its description has no blanks left. */
 export async function insertListing(db: SmartStoreDb, workspaceId: string, input: NewListing): Promise<string> {
   const [row] = await db
     .insert(listings)
@@ -148,6 +150,7 @@ export async function insertListing(db: SmartStoreDb, workspaceId: string, input
       price: input.price,
       shippingCost: input.shippingCost,
       copySource: input.copySource,
+      status: countBlanks(input.copy.description) > 0 ? "paused" : "selling",
     })
     .returning({ id: listings.id });
   return row.id;

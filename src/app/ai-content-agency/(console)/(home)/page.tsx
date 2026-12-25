@@ -17,7 +17,12 @@ export default async function DashboardPage() {
   const dashboard = await getDashboard();
   return (
     <>
-      <Headline today={dashboard.today} counts={dashboard.headline} plan={dashboard.usage.plan} />
+      <Headline
+        today={dashboard.today}
+        counts={dashboard.headline}
+        plan={dashboard.usage.plan}
+        fixes={dashboard.fixes}
+      />
       <Stand timeline={dashboard.timeline} today={dashboard.today} />
       <div className={styles.lower}>
         <div className={styles.section}>

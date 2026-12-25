@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { STATUS_LABEL } from "../../domain/status";
+import { STATUS_LABEL, isExpected } from "../../domain/status";
 import { formatMinute, shortDayLabel } from "../../domain/time";
 import type { BookingRow } from "../../server/store/bookings";
 import { Stamp } from "../world/Stamp";
@@ -49,7 +49,40 @@ export function BookingLine({
         </p>
         {booking.memo ? <p className={styles.memo}>{booking.memo}</p> : null}
       </div>
-      {status === "pending" ? (
+      {status === "no_show" ? (
+        <div className={styles.actions}>
+          <Link
+            href={`/micro-saas/notifications?type=missed&booking=${booking.id}#preview`}
+            className={`${ui.btn} ${ui.line} ${ui.small}`}
+            aria-label={`${who} 손님께 보낼 문구`}
+          >
+            보낼 문구
+          </Link>
+        </div>
+      ) : past && isExpected(status) ? (
+        <div className={styles.actions}>
+          {status === "pending" ? (
+            <button
+              type="button"
+              className={`${ui.btn} ${ui.confirm} ${ui.small}`}
+              onClick={() => press("confirmed")}
+              disabled={busy}
+              aria-label={`${who} 예약 확정`}
+            >
+              확정
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.line} ${ui.small}`}
+            onClick={() => press("no_show")}
+            disabled={busy}
+            aria-label={`${who} 손님 안 오심`}
+          >
+            안 오심
+          </button>
+        </div>
+      ) : status === "pending" ? (
         <div className={styles.actions}>
           <button
             type="button"
@@ -70,7 +103,7 @@ export function BookingLine({
             취소
           </button>
         </div>
-      ) : status === "confirmed" && !past ? (
+      ) : status === "confirmed" ? (
         <div className={`${styles.actions} ${styles.quiet}`}>
           <button
             type="button"

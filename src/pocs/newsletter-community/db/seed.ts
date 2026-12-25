@@ -121,8 +121,7 @@ async function insertInBatches<T>(rows: T[], insert: (batch: T[]) => Promise<unk
   for (let i = 0; i < rows.length; i += BATCH) await insert(rows.slice(i, i + BATCH));
 }
 
-export async function seed(db: Db, workspaceId: string): Promise<void> {
-  const now = new Date();
+export async function seed(db: Db, workspaceId: string, now = new Date()): Promise<void> {
   const today = seoulDateKey(now);
   const newestSendDay = lastSendDay(now);
   const sendDays = PUBLISHED_ISSUES.map((_, i) => addDays(newestSendDay, -7 * (PUBLISHED_ISSUES.length - 1 - i)));
@@ -164,7 +163,7 @@ export async function seed(db: Db, workspaceId: string): Promise<void> {
     })),
   );
 
-  const sendRows = published.flatMap(({ id, day, publishedAt, content }) => {
+  const sendRows = published.flatMap(({ id, number, day, publishedAt, content }) => {
     const tiers = audienceTiers(content.audience);
     return people
       .filter((person) => wasSubscribed(person, day) && tiers.includes(person.tier))
@@ -176,7 +175,7 @@ export async function seed(db: Db, workspaceId: string): Promise<void> {
         email: person.email,
         tier: person.tier,
         sentAt: publishedAt,
-        ...simulateEngagement({ issueId: id, recipientKey: person.id, tier: person.tier, sentAt: publishedAt }),
+        ...simulateEngagement({ issueId: `sample-${number}`, recipientKey: person.email, tier: person.tier, sentAt: publishedAt }),
       }));
   });
   await insertInBatches(sendRows, (batch) => db.insert(sends).values(batch));
@@ -272,7 +271,7 @@ export async function seed(db: Db, workspaceId: string): Promise<void> {
       );
     }
     const likeCount = Math.floor(unitHash(`likes:${i}`) * 14);
-    const keys = likers.filter((key) => unitHash(`like:${i}:${key}`) < likeCount / likers.length);
+    const keys = likers.filter((_, n) => unitHash(`like:${i}:${n}`) < likeCount / likers.length);
     if (keys.length > 0) await db.insert(postLikes).values(keys.map((likerKey) => ({ workspaceId, postId: row.id, likerKey })));
   }
 }

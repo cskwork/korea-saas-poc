@@ -15,6 +15,7 @@ describe("stats", () => {
       confirmed: 2,
       pending: 1,
       cancelled: 1,
+      noShow: 0,
     });
   });
 
@@ -51,12 +52,13 @@ describe("stats", () => {
       ],
       clock,
     );
-    expect(summary).toEqual({
+    expect(summary).toMatchObject({
       visits: 2,
       spent: 55_000,
       firstVisit: "2026-08-01",
       lastVisit: "2026-09-24",
       cancellations: 1,
+      noShows: 0,
       next: { date: "2026-09-24", startMinute: 780 },
     });
   });

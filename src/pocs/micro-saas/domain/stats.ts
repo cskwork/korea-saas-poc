@@ -1,4 +1,5 @@
 import type { BookingStatus } from "../db/schema";
+import { isExpected } from "./status";
 import { WEEKDAY_LABELS, addDays, hasBegun, weekdayOf, type Clock } from "./time";
 
 /** Counts and summaries computed from real booking rows. */
@@ -12,11 +13,18 @@ export interface Tally {
   confirmed: number;
   pending: number;
   cancelled: number;
+  noShow: number;
 }
 
 export function tally(rows: readonly StatusRow[]): Tally {
   const count = (status: BookingStatus) => rows.filter((r) => r.status === status).length;
-  return { total: rows.length, confirmed: count("confirmed"), pending: count("pending"), cancelled: count("cancelled") };
+  return {
+    total: rows.length,
+    confirmed: count("confirmed"),
+    pending: count("pending"),
+    cancelled: count("cancelled"),
+    noShow: count("no_show"),
+  };
 }
 
 interface TimedRow extends StatusRow {
@@ -27,7 +35,7 @@ interface TimedRow extends StatusRow {
 /** The next customer still to come today (cancelled bookings never come). */
 export function nextToCome<T extends TimedRow>(rows: readonly T[], clock: Clock): T | undefined {
   return rows
-    .filter((r) => r.date === clock.date && r.status !== "cancelled" && r.startMinute >= clock.minute)
+    .filter((r) => r.date === clock.date && isExpected(r.status) && r.startMinute >= clock.minute)
     .sort((a, b) => a.startMinute - b.startMinute)[0];
 }
 
@@ -71,21 +79,22 @@ export function weekSeries(rows: readonly (TimedRow & { price: number })[], week
   };
 }
 
-export interface HistorySummary {
+export interface HistorySummary<T> {
   /** Confirmed bookings whose time has come. */
   visits: number;
   spent: number;
   firstVisit: string | null;
   lastVisit: string | null;
   cancellations: number;
-  next: { date: string; startMinute: number } | null;
+  noShows: number;
+  next: T | null;
 }
 
 /** A customer's record, from their bookings. */
-export function summarizeHistory(rows: readonly (TimedRow & { price: number })[], clock: Clock): HistorySummary {
+export function summarizeHistory<T extends TimedRow & { price: number }>(rows: readonly T[], clock: Clock): HistorySummary<T> {
   const done = rows.filter((r) => r.status === "confirmed" && hasBegun(r.date, r.startMinute, clock));
   const upcoming = rows
-    .filter((r) => r.status !== "cancelled" && !hasBegun(r.date, r.startMinute, clock))
+    .filter((r) => isExpected(r.status) && !hasBegun(r.date, r.startMinute, clock))
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMinute - b.startMinute);
   const visitDays = done.map((r) => r.date).sort();
   return {
@@ -94,6 +103,7 @@ export function summarizeHistory(rows: readonly (TimedRow & { price: number })[]
     firstVisit: visitDays[0] ?? null,
     lastVisit: visitDays.at(-1) ?? null,
     cancellations: rows.filter((r) => r.status === "cancelled").length,
-    next: upcoming[0] ? { date: upcoming[0].date, startMinute: upcoming[0].startMinute } : null,
+    noShows: rows.filter((r) => r.status === "no_show").length,
+    next: upcoming[0] ?? null,
   };
 }

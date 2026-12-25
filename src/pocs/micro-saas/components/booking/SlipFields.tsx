@@ -86,6 +86,10 @@ export function SlipWhen({
           : time && !chosen
             ? "영업시간 밖의 시간이에요."
             : null;
+  /** Allowed with a free seat, but the owner should know who is already there. */
+  const beside = !warning && slots && chosen && chosen.taken > 0
+    ? `${time}에는 ${chosen.who.join(", ")}님 예약이 있어요. 좌석 ${slots.seats}개 가운데 ${slots.seats - chosen.taken}개가 남아 함께 받을 수 있어요.`
+    : null;
   const serverSlotError = state.status === "error" && state.message.includes("겹쳐도 저장");
 
   return (
@@ -118,6 +122,8 @@ export function SlipWhen({
                 <option key={minute} value={formatMinute(minute)}>
                   {formatMinute(minute)}
                   {slot ? SUFFIX[slot.state] : ""}
+                  {slot && slot.taken > 0 ? ` · ${slot.who.join(", ")}` : ""}
+                  {slot?.state === "open" && slot.taken > 0 && slots ? ` (${slots.seats - slot.taken}자리 남음)` : ""}
                 </option>
               );
             })}
@@ -142,6 +148,11 @@ export function SlipWhen({
           ))}
         </select>
       </Field>
+      {beside ? (
+        <p className={ui.hint} role="status">
+          {beside}
+        </p>
+      ) : null}
       {warning || serverSlotError ? (
         <div className={styles.overlap}>
           <p className={ui.warn} role="status">

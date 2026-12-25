@@ -10,7 +10,8 @@ import ui from "../ui/ui.module.css";
 import styles from "./analytics.module.css";
 import charts from "./charts.module.css";
 import { DailyCharts } from "./DailyCharts";
-import { CategoryShares, TopSellers } from "./Ranked";
+import { CategoryShares } from "./Ranked";
+import { SellerRanking } from "./SellerRanking";
 
 function shortDay(dateKey: string) {
   const [, m, d] = dateKey.split("-").map(Number);
@@ -18,7 +19,8 @@ function shortDay(dateKey: string) {
 }
 
 export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
-  const { period, current, change, days } = analytics;
+  const { period, current, change, days, sellers } = analytics;
+  const best = sellers.at(0);
   const range = `${shortDay(days[0].date)} – ${shortDay(days[days.length - 1].date)}`;
   const notes = readAnalytics(analytics);
   const figures = [
@@ -42,7 +44,7 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
     <>
       <PageHead
         title="매출"
-        lede={`주문 기록으로 계산한 ${range} 매출이에요. 취소 주문은 매출에서 빠져요. 샘플 주문 기준이에요.`}
+        lede={`샘플 가게의 ${range} 주문으로 계산했어요. 취소한 주문은 빼요.`}
         actions={
           <>
           <nav className={styles.periods} aria-label="기간">
@@ -65,6 +67,20 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
         }
       />
 
+      {best && best.profit > 0 ? (
+        <p className={styles.best}>
+          <span className={styles.bestLabel}>최근 {period}일에 가장 많이 남긴 상품</span>
+          {best.listingId ? (
+            <Link href={`/smart-store/listings/${best.listingId}`} className={styles.bestName}>
+              {best.productName}
+            </Link>
+          ) : (
+            <span className={styles.bestName}>{best.productName}</span>
+          )}
+          <strong className={styles.bestKeep}>{formatKrw(best.profit)} 남았어요</strong>
+        </p>
+      ) : null}
+
       <Slip flush className={styles.strip}>
         <dl className={styles.figures}>
           {figures.map((f) => (
@@ -83,6 +99,13 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
         </dl>
         <p className={styles.stripNote}>변화율은 바로 앞 {period}일과 비교한 값이에요.</p>
       </Slip>
+
+      <div className={styles.split}>
+        <SellerRanking sellers={sellers} />
+        <Slip title="카테고리별 매출" titleId="category-title" meta="매출 비중">
+          <CategoryShares categories={analytics.categories} />
+        </Slip>
+      </div>
 
       {notes.length > 0 ? (
         <Slip title="주문이 알려 주는 것" titleId="notes-title" className={styles.gap}>
@@ -129,15 +152,6 @@ export function AnalyticsPage({ analytics }: { analytics: Analytics }) {
           </div>
         </details>
       </Slip>
-
-      <div className={styles.split}>
-        <Slip title="카테고리별 매출" titleId="category-title" meta="매출 비중">
-          <CategoryShares categories={analytics.categories} />
-        </Slip>
-        <Slip title="많이 판 상품 TOP 5" titleId="top-title" meta="매출 순">
-          <TopSellers sellers={analytics.topSellers} />
-        </Slip>
-      </div>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { LENGTH_TARGET, countCharacters, lengthFit, type ContentKind, type Length } from "./content";
+import { leftFromRequest } from "./facts";
 import { charLength, josa } from "./korean";
 import { countOpenChecks } from "./templates";
 
@@ -7,7 +8,7 @@ import { countOpenChecks } from "./templates";
  * look; what is true or good is still the editor's call.
  */
 export interface ReviewCheck {
-  key: "blanks" | "claims" | "adLength" | "keywords" | "titleKeyword" | "repeats" | "length";
+  key: "blanks" | "facts" | "asides" | "claims" | "adLength" | "keywords" | "stuffing" | "titleKeyword" | "repeats" | "length";
   /** fix = must not reach the client like this, look = worth another look, ok = nothing to do. */
   state: "fix" | "look" | "ok";
   text: string;
@@ -19,7 +20,11 @@ export interface ReviewInput {
   body: string;
   keywords: readonly string[];
   length: Length;
+  /** The client's request, to see that nothing in it got lost. */
+  request?: string | null;
 }
+
+const quoted = (parts: readonly string[]) => parts.map((part) => `“${part}”`).join(", ");
 
 /** Wording a business has to be able to prove, or that promises too much. */
 const CLAIMS = [
@@ -54,7 +59,7 @@ function repeatedSentences(body: string): string[] {
   return [...seen].filter(([, times]) => times > 1).map(([sentence]) => sentence);
 }
 
-export function reviewDraft({ kind, title, body, keywords, length }: ReviewInput): ReviewCheck[] {
+export function reviewDraft({ kind, title, body, keywords, length, request }: ReviewInput): ReviewCheck[] {
   const text = `${title}\n${body}`;
   const checks: ReviewCheck[] = [];
 
@@ -64,6 +69,16 @@ export function reviewDraft({ kind, title, body, keywords, length }: ReviewInput
       ? { key: "blanks", state: "fix", text: `[확인 필요] 표시가 ${blanks}곳 남았어요. 고객에게 물어 사실로 채워 주세요.` }
       : { key: "blanks", state: "ok", text: "채우지 않은 [확인 필요] 표시가 없어요." },
   );
+
+  const left = leftFromRequest(request, text);
+  if (left.facts.length > 0) {
+    checks.push({ key: "facts", state: "look", text: `의뢰서에는 있는데 원고에 없는 내용이에요: ${quoted(left.facts)}` });
+  } else if (request?.trim()) {
+    checks.push({ key: "facts", state: "ok", text: "의뢰서에 적힌 가게 이야기가 모두 들어 있어요." });
+  }
+  if (left.asides.length > 0) {
+    checks.push({ key: "asides", state: "look", text: `고객이 따로 부탁한 말이에요. 지켰는지 확인해 주세요: ${quoted(left.asides)}` });
+  }
 
   for (const { label, pattern, max } of AD_LIMITS) {
     const line = kind === "ad" ? body.match(pattern)?.[1].trim() : undefined;
@@ -91,6 +106,15 @@ export function reviewDraft({ kind, title, body, keywords, length }: ReviewInput
         ? { key: "keywords", state: "look", text: `원고에 아직 없는 키워드예요: ${missing.join(", ")}` }
         : { key: "keywords", state: "ok", text: `키워드가 모두 들어 있어요(${counts.join(", ")}).` },
     );
+    const characters = countCharacters(text).withSpaces;
+    const stuffed = keywords.filter((k) => countOf(text, k) > Math.max(5, characters / 100));
+    if (stuffed.length > 0) {
+      checks.push({
+        key: "stuffing",
+        state: "look",
+        text: `같은 말이 너무 자주 나와요: ${stuffed.map((k) => `${k} ${countOf(text, k)}번`).join(", ")}. 절반쯤은 다른 말로 바꾸거나 빼 주세요.`,
+      });
+    }
     if (kind !== "ad" && !missing.includes(keywords[0]) && !title.includes(keywords[0])) {
       checks.push({ key: "titleKeyword", state: "look", text: `제목에 첫 키워드 ‘${keywords[0]}’ 표현이 없어요. 검색에서 보일 말인지 확인해 주세요.` });
     }
@@ -109,4 +133,13 @@ export function reviewDraft({ kind, title, body, keywords, length }: ReviewInput
 
   const order = { fix: 0, look: 1, ok: 2 };
   return checks.sort((a, b) => order[a.state] - order[b.state]);
+}
+
+/** Said beside a draft the built-in template wrote from someone's notes: what went in, and what is left to do by hand. */
+export function templateNotice(notes: string, { title, body }: { title: string; body: string }): string {
+  const { facts, asides } = leftFromRequest(notes, `${title}\n${body}`);
+  const left = [...facts, ...asides];
+  return left.length === 0
+    ? "적어 준 내용은 원고에 모두 넣었어요."
+    : `적어 준 내용으로 원고를 썼어요. 기본 양식이 맞추지 못한 말은 직접 손봐 주세요: ${quoted(left)}`;
 }

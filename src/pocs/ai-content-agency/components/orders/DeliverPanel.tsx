@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { reviewDraft, type ReviewInput } from "../../domain/review";
+import { countOpenChecks } from "../../domain/templates";
 import { useGeulpumActions } from "../../demo/context";
 import { buttonClass } from "../ui/buttons";
+import { ConfirmAction } from "../ui/ConfirmAction";
 import { Notice } from "../ui/Notice";
 import { PendingLabel } from "../ui/PendingLabel";
 import { DraftLine, type DraftSummary } from "./DraftLines";
 import styles from "./orders.module.css";
 
 /** In 검수: choose which draft goes to the client, then deliver. */
-export function DeliverPanel({ orderId, drafts, brief }: { orderId: string; drafts: DraftSummary[]; brief: Pick<ReviewInput, "kind" | "keywords" | "length"> }) {
+export function DeliverPanel({ orderId, drafts, brief }: { orderId: string; drafts: DraftSummary[]; brief: Pick<ReviewInput, "kind" | "keywords" | "length" | "request"> }) {
   const { moveOrderAction } = useGeulpumActions();
   const [selected, setSelected] = useState(drafts[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -20,10 +22,13 @@ export function DeliverPanel({ orderId, drafts, brief }: { orderId: string; draf
   const notes = chosen ? reviewDraft({ ...chosen, ...brief }).filter((check) => check.state !== "ok") : [];
   const fixes = notes.filter((check) => check.state === "fix").length;
 
+  const blanks = chosen ? countOpenChecks(`${chosen.title}\n${chosen.body}`) : 0;
+
+  const send = () => moveOrderAction({ orderId, to: "delivered", draftId: selected });
   const deliver = () =>
     startTransition(async () => {
       setError(null);
-      const result = await moveOrderAction({ orderId, to: "delivered", draftId: selected });
+      const result = await send();
       if (result.status === "error") setError(result.message);
     });
 
@@ -67,15 +72,31 @@ export function DeliverPanel({ orderId, drafts, brief }: { orderId: string; draf
               ))}
             </ul>
           ) : null}
-          {fixes > 0 ? (
-            <Link href={`/ai-content-agency/drafts/${chosen.id}`}>원고를 열어 고치기</Link>
+          {fixes > 0 && blanks === 0 ? (
+            <Link href={`/ai-content-agency/drafts/${chosen.id}?edit=1`}>원고를 열어 고치기</Link>
           ) : null}
         </div>
       ) : null}
       <div className={styles.actionsRow}>
+        {blanks > 0 && chosen ? (
+          <>
+            <Link href={`/ai-content-agency/drafts/${chosen.id}?edit=1`} className={buttonClass("primary")}>
+              빈칸 {blanks}곳 채우러 가기
+            </Link>
+            <ConfirmAction
+              key={chosen.id}
+              quiet
+              label="빈칸을 둔 채 납품하기"
+              question={`빈칸이 있는 문장 ${blanks}곳은 빼고 보내요. 그대로 납품할까요?`}
+              confirmLabel="그대로 납품"
+              run={send}
+            />
+          </>
+        ) : (
         <button type="button" className={buttonClass("primary")} onClick={deliver} disabled={pending || !selected} data-pending={pending}>
           <PendingLabel pending={pending} idle="이 원고로 납품하기" busy="납품하는 중…" />
         </button>
+        )}
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
     </div>

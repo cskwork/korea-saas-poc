@@ -22,6 +22,8 @@ export function formatPhone(value: string): string {
 export function isValidPhone(value: string): boolean {
   const digits = phoneDigits(value);
   if (!digits.startsWith("0") || digits.length < 9 || digits.length > 11) return false;
+  // 010 numbers are always 11 digits; one missing digit means nobody can be reached.
+  if (digits.startsWith("010")) return digits.length === 11;
   if (digits.startsWith("01")) return digits.length >= 10;
   return true;
 }

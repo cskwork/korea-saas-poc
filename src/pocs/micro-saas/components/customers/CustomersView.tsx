@@ -4,7 +4,7 @@ import type { getCustomerDetail, getCustomers } from "../../server/queries";
 import { customerListQuery, type CustomerSort } from "../../domain/customer-list";
 import { formatInterval } from "../../domain/revisit";
 import { STATUS_LABEL } from "../../domain/status";
-import { formatDayLabel, formatMinute, relativeDayLabel } from "../../domain/time";
+import { formatDayLabel, formatMinute, hasBegun, relativeDayLabel } from "../../domain/time";
 import { EmptyState } from "../world/EmptyState";
 import { Icon } from "../world/Icon";
 import { Mark } from "../world/Stamp";
@@ -119,6 +119,10 @@ export function CustomersView({
 
 function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: string }) {
   const { customer, history, summary, revisit, clock } = detail;
+  const begun = (b: { date: string; startMinute: number }) => hasBegun(b.date, b.startMinute, clock);
+  const past = history.filter(begun);
+  // Nearest first: the next visit is the one people look for.
+  const ahead = history.filter((b) => !begun(b)).reverse();
   const record = { id: customer.id, name: customer.name, phone: customer.phone, memo: customer.memo };
   return (
     <section className={`${ui.sheet} ${styles.detail}`} aria-labelledby="customer-name">
@@ -148,9 +152,15 @@ function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: st
         <div>
           <dt>다음 예약</dt>
           <dd>
-            {summary.next
-              ? `${relativeDayLabel(summary.next.date, clock.date)} ${formatMinute(summary.next.startMinute)}`
-              : "없음"}
+            {summary.next ? (
+              <Link href={`/micro-saas/bookings/${summary.next.id}`} className={styles.next}>
+                {relativeDayLabel(summary.next.date, clock.date)} {formatMinute(summary.next.startMinute)}{" "}
+                {summary.next.serviceName}
+                <Icon name="right" />
+              </Link>
+            ) : (
+              "없음"
+            )}
           </dd>
         </div>
         {revisit ? (
@@ -163,8 +173,10 @@ function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: st
           </div>
         ) : null}
         <div>
-          <dt>취소</dt>
-          <dd>{summary.cancellations}회</dd>
+          <dt>취소 · 안 오심</dt>
+          <dd>
+            취소 {summary.cancellations}회 · 안 오심 {summary.noShows}회
+          </dd>
         </div>
         <div>
           <dt>메모</dt>
@@ -174,28 +186,15 @@ function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: st
 
       <CustomerActions customer={record} bookings={history.length} />
 
-      <h3 className={ui.subHead}>방문 기록</h3>
-      {history.length === 0 ? (
-        <p className={ui.emptyLine}>아직 예약 기록이 없어요.</p>
-      ) : (
-        <ol className={styles.history}>
-          {history.slice(0, 30).map((b) => (
-            <li key={b.id} className={b.status === "cancelled" ? styles.void : undefined}>
-              <Link href={`/micro-saas/bookings/${b.id}`} className={styles.hService}>
-                {b.serviceName}
-              </Link>
-              <span className={styles.hDate}>
-                {formatDayLabel(b.date)} {formatMinute(b.startMinute)}
-              </span>
-              <span className={styles.hStatus}>
-                <Mark status={b.status} />
-                {STATUS_LABEL[b.status]}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {history.length > 30 ? <p className={styles.more}>최근 30건만 보여요. 전체 {history.length}건.</p> : null}
+      {ahead.length > 0 ? (
+        <>
+          <h3 className={ui.subHead}>앞으로의 예약</h3>
+          <History rows={ahead} />
+        </>
+      ) : null}
+      <h3 className={ui.subHead}>지난 기록</h3>
+      {past.length === 0 ? <p className={ui.emptyLine}>아직 지난 예약이 없어요.</p> : <History rows={past.slice(0, 30)} />}
+      {past.length > 30 ? <p className={styles.more}>최근 30건만 보여요. 전체 {past.length}건.</p> : null}
 
       <details className={styles.register}>
         <summary className={`${ui.btn} ${ui.line} ${ui.block}`}>
@@ -207,5 +206,26 @@ function CustomerDetail({ detail, backHref }: { detail: DetailData; backHref: st
         </div>
       </details>
     </section>
+  );
+}
+
+function History({ rows }: { rows: DetailData["history"] }) {
+  return (
+    <ol className={styles.history}>
+      {rows.map((b) => (
+        <li key={b.id} className={b.status === "cancelled" ? styles.void : undefined}>
+          <Link href={`/micro-saas/bookings/${b.id}`} className={styles.hService}>
+            {b.serviceName}
+          </Link>
+          <span className={styles.hDate}>
+            {formatDayLabel(b.date)} {formatMinute(b.startMinute)}
+          </span>
+          <span className={styles.hStatus}>
+            <Mark status={b.status} />
+            {STATUS_LABEL[b.status]}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

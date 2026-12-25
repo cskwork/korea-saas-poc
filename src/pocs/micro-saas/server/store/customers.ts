@@ -49,7 +49,7 @@ export async function listCustomers(
       lastVisit: sql<string | null>`(max(${bookings.date}) filter (where ${visited}))::text`,
       nextVisit: sql<
         string | null
-      >`(min(${bookings.date}) filter (where ${bookings.status} <> 'cancelled' and (${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} > ${clock.minute}))))::text`,
+      >`(min(${bookings.date}) filter (where ${bookings.status} in ('pending', 'confirmed') and (${bookings.date} > ${clock.date} or (${bookings.date} = ${clock.date} and ${bookings.startMinute} > ${clock.minute}))))::text`,
     })
     .from(customers)
     .leftJoin(bookings, and(eq(bookings.customerId, customers.id), eq(bookings.workspaceId, workspaceId)))

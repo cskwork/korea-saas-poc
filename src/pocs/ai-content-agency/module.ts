@@ -6,5 +6,5 @@ import { seedAgency } from "./db/seed";
 export const contentAgency = defineModule({
   id: "ai-content-agency",
   schema,
-  seed: (db, workspaceId) => seedAgency(db, workspaceId),
+  seed: seedAgency,
 });

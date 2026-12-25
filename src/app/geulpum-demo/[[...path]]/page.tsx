@@ -17,7 +17,7 @@ function matchRoute(path: string[] = []): DemoRoute | null {
     if (!id) return { name: "orders" };
     if (id === "new") return sub ? null : { name: "newOrder" };
     if (!sub) return { name: "order", id };
-    return sub === "delivery" ? { name: "delivery", id } : null;
+    return sub === "delivery" || sub === "receipt" ? { name: sub, id } : null;
   }
   if (section === "drafts") {
     if (sub) return null;
@@ -25,6 +25,7 @@ function matchRoute(path: string[] = []): DemoRoute | null {
   }
   if (id) return null;
   if (
+    section === "request" ||
     section === "write" ||
     section === "portfolio" ||
     section === "pricing" ||
@@ -46,6 +47,15 @@ const METADATA: Record<DemoRoute["name"], Metadata> = {
     title: "의뢰서 쓰기",
     description: "블로그·상품 설명·광고 카피 의뢰를 받아 마감일과 함께 게시대에 걸어요.",
   },
+  request: {
+    title: "글 맡기기",
+    description: "가게 블로그 글, 상품 설명, 광고 문구를 맡겨요. 질문에 답하면 정한 날까지 써 드려요.",
+  },
+  receipt: {
+    title: "접수 안내",
+    description: "맡긴 글이 언제 어떻게 도착하는지 알려 드려요.",
+    robots: { index: false },
+  },
   order: { title: "의뢰", description: "의뢰의 진행 단계, 시안, 납품 기록." },
   delivery: { title: "납품서", description: "고객에게 보내는 납품 원고.", robots: { index: false } },
   write: {
@@ -54,7 +64,7 @@ const METADATA: Record<DemoRoute["name"], Metadata> = {
   },
   drafts: {
     title: "원고함",
-    description: "AI 시안과 에디터가 고친 원고를 버전 기록과 함께 모아 두고, 찾고, 복사해요.",
+    description: "시안과 에디터가 고친 원고를 버전 기록과 함께 모아 두고, 찾고, 복사해요.",
   },
   draft: { title: "원고", description: "원고 본문, 글자수, 버전 기록." },
   portfolio: {

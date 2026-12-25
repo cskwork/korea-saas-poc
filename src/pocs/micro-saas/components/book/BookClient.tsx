@@ -7,17 +7,17 @@ import { formatPhone } from "../../domain/phone";
 import { bookOnlineAction } from "../../server/actions";
 import { Field } from "../world/Field";
 import { errorProps, fieldError } from "../world/forms";
-import { Icon } from "../world/Icon";
-import { useToast } from "../world/Toast";
 import ui from "../world/ui.module.css";
 import styles from "./book.module.css";
 
-/** Step headings take focus when the slip moves to them, so screen readers follow the flow. */
+/** Step headings take focus when the slip moves to them, so screen readers follow the flow, and the slip comes to the top. */
 export function StepTitle({ children, focus }: { children: string; focus: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (focus) ref.current?.focus({ preventScroll: true });
-  }, [focus]);
+    if (!focus || !ref.current) return;
+    ref.current.focus({ preventScroll: true });
+    ref.current.closest("#slip")?.scrollIntoView({ block: "start" });
+  }, [focus, children]);
   return (
     <h2 ref={ref} tabIndex={-1} className={styles.stepTitle}>
       {children}
@@ -25,27 +25,8 @@ export function StepTitle({ children, focus }: { children: string; focus: boolea
   );
 }
 
-export function CopyLinkButton() {
-  const toast = useToast();
-  return (
-    <button
-      type="button"
-      className={`${ui.btn} ${ui.line} ${ui.small}`}
-      onClick={async () => {
-        const url = `${window.location.origin}/micro-saas/book`;
-        try {
-          await navigator.clipboard.writeText(url);
-          toast("예약 링크를 복사했어요. 손님께 보내 주세요.");
-        } catch {
-          toast(`복사하지 못했어요. 주소: ${url}`, { tone: "error" });
-        }
-      }}
-    >
-      <Icon name="copy" />
-      <span>예약 링크 복사</span>
-    </button>
-  );
-}
+/** What the guest typed, kept while they go back for another time (this tab's memory only). */
+const typed = { name: "", phone: "", memo: "" };
 
 /** Step 3: name and phone. The server re-checks the slot; a taken slot sends the guest back to pick again. */
 export function GuestForm({
@@ -61,9 +42,9 @@ export function GuestForm({
 }) {
   const id = useId();
   const [state, dispatch, pending] = useActionState(bookOnlineAction, idleState);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [memo, setMemo] = useState("");
+  const [name, setName] = useState(typed.name);
+  const [phone, setPhone] = useState(typed.phone);
+  const [memo, setMemo] = useState(typed.memo);
   const slotLost = state.status === "error" && !state.fieldErrors;
 
   return (
@@ -78,7 +59,7 @@ export function GuestForm({
           autoComplete="name"
           placeholder="이름"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setName((typed.name = e.target.value))}
           required
           {...errorProps(state, "name", `${id}-name`)}
         />
@@ -92,7 +73,7 @@ export function GuestForm({
           autoComplete="tel"
           placeholder="010-0000-0000"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone((typed.phone = e.target.value))}
           onBlur={() => setPhone((v) => (v ? formatPhone(v) : v))}
           required
           {...errorProps(state, "phone", `${id}-phone`)}
@@ -106,10 +87,10 @@ export function GuestForm({
           maxLength={200}
           placeholder="요청사항 (선택)"
           value={memo}
-          onChange={(e) => setMemo(e.target.value)}
+          onChange={(e) => setMemo((typed.memo = e.target.value))}
         />
       </Field>
-      <p className={ui.hint}>연락처는 예약 확인과 알림톡 안내에만 쓰여요.</p>
+      <p className={ui.hint}>연락처는 이 예약을 알아보는 데에만 써요. 체험판이라 알림톡은 가지 않아요.</p>
       {slotLost ? (
         <div className={styles.lost} role="alert">
           <p className={ui.formError}>{state.message}</p>

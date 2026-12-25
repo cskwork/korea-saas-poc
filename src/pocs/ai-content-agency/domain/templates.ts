@@ -1,12 +1,14 @@
 import type { ContentKind, Length, Tone } from "./content";
+import { factLine, plainTopic, readFacts, welcome, type BriefFacts, type FactKey } from "./facts";
 import { charLength, fitLength, hashtag, josa, particle } from "./korean";
 
 /**
  * The deterministic draft writer. It runs whenever Claude is unavailable (no API key,
  * over quota, API failure) and in tests, so it has to hand the editor something worth
  * editing: the right structure for the channel, the keywords placed where search and
- * readers expect them, the requested voice and length. It never invents facts: prices,
- * specs, numbers and reviews are left as "[확인 필요: …]" slots for the editor to fill.
+ * readers expect them, the requested voice and length. What the request already says goes
+ * into the copy; it never invents facts, so prices, specs and numbers the client did not
+ * give are left as "[확인 필요: …]" slots for the editor to fill.
  */
 
 export interface DraftBrief {
@@ -17,6 +19,8 @@ export interface DraftBrief {
   keywords: readonly string[];
   clientName?: string | null;
   industry?: string | null;
+  /** The client's request in their own words (상세 요청, plus anything added at the desk). */
+  notes?: string | null;
 }
 
 export interface DraftContent {
@@ -29,6 +33,34 @@ export const CHECK_MARK = "[확인 필요";
 
 export function countOpenChecks(text: string): number {
   return text.split(CHECK_MARK).length - 1;
+}
+
+/**
+ * The copy as a client may see it: a sentence that still holds a work mark is taken out whole,
+ * and a heading or question left with nothing under it goes too.
+ */
+export function withoutWorkMarks(text: string): string {
+  if (!text.includes(CHECK_MARK)) return text;
+  const blocks: string[] = [];
+  for (const block of text.split(/\n{2,}/)) {
+    const kept: string[] = [];
+    for (const line of block.split("\n")) {
+      const lead = line.match(/^(?:[-•]|A\.)\s+/)?.[0] ?? "";
+      const rest = line.includes(CHECK_MARK)
+        ? line
+            .slice(lead.length)
+            .split(/(?<=[.!?\]])\s+/)
+            .filter((sentence) => !sentence.includes(CHECK_MARK))
+            .join(" ")
+            .trim()
+        : line.slice(lead.length);
+      if (rest) kept.push(lead + rest);
+      else if (lead.startsWith("A.") && kept.at(-1)?.startsWith("Q.")) kept.pop();
+    }
+    if (kept.length) blocks.push(kept.join("\n"));
+    else if (blocks.at(-1)?.startsWith("## ") && !blocks.at(-1)?.includes("\n")) blocks.pop();
+  }
+  return blocks.join("\n\n");
 }
 
 const check = (what: string) => `${CHECK_MARK}: ${what}]`;
@@ -47,7 +79,8 @@ function pick<T>(items: readonly T[], seed: number, offset = 0): T {
   return items[(seed + offset) % items.length];
 }
 
-type NormalizedBrief = Omit<DraftBrief, "clientName" | "industry"> & {
+type NormalizedBrief = Omit<DraftBrief, "clientName" | "industry" | "notes"> & {
+  facts: BriefFacts;
   clientName: string | null;
   industry: string | null;
   /** The noun phrase a topic is about: "성수동 소금빵, 새벽 6시에 굽는 이유" → "성수동 소금빵". */
@@ -76,16 +109,21 @@ export function splitOccasion(subject: string): { name: string; occasion: string
 const VISIT_INDUSTRIES = new Set(["F&B", "뷰티", "헬스케어", "교육", "펫"]);
 
 export function writeTemplateDraft(brief: DraftBrief, variant = 0): DraftContent {
+  const facts = readFacts(brief.notes);
+  // "우리 가게 홍보 좀 해주세요" asks for a favour; the copy is about what the shop sells, or the shop.
+  const plain = plainTopic(brief.topic);
+  const topic = plain ?? facts.menu ?? (brief.clientName?.trim() || brief.keywords[0] || brief.topic.trim());
   const input: NormalizedBrief = {
+    facts,
     kind: brief.kind,
     tone: brief.tone,
     length: brief.length,
-    topic: brief.topic.trim(),
+    topic,
     keywords: brief.keywords.filter(Boolean),
     clientName: brief.clientName?.trim() || null,
     industry: brief.industry ?? null,
-    subject: topicSubject(brief.topic),
-    headline: /[,?!]/.test(brief.topic) || HEADLINE_ENDING.test(brief.topic.trim()),
+    subject: topicSubject(topic),
+    headline: /[,?!]/.test(topic) || HEADLINE_ENDING.test(topic),
   };
   const seed = seedOf(input.topic) + variant * 7;
   switch (input.kind) {
@@ -98,10 +136,22 @@ export function writeTemplateDraft(brief: DraftBrief, variant = 0): DraftContent
   }
 }
 
+/** The request's own facts as list lines: what makes it special first, then prices and dates. */
+function factLines(facts: BriefFacts, keys: readonly FactKey[]): string[] {
+  const menu = facts.menu ? [`대표 메뉴·상품: ${facts.menu}`] : [];
+  return [...menu, ...facts.points, ...keys.flatMap((key) => (facts.known[key] ? [factLine(key, facts.known[key])] : []))];
+}
+
+/** A fixed line of the copy: the client's fact when it is known, a slot to fill otherwise. */
+function factOr(facts: BriefFacts, key: FactKey, label: string, ask: string): string {
+  const known = facts.known[key];
+  return known ? `${label}: ${known}` : `${label}: ${check(ask)}`;
+}
+
 // ---------------------------------------------------------------- blog post
 
 function blogPost(b: NormalizedBrief, seed: number): DraftContent {
-  const { tone, keywords, clientName } = b;
+  const { tone, keywords, clientName, facts } = b;
   const topic = b.subject;
   const [main] = keywords;
 
@@ -115,7 +165,7 @@ function blogPost(b: NormalizedBrief, seed: number): DraftContent {
   if (main && !title.includes(main) && charLength(title) + charLength(main) < 40) title = `[${main}] ${title}`;
 
   const intro: Record<Tone, string> = {
-    friendly: `안녕하세요${clientName ? `, ${clientName}입니다` : ""}! 오늘은 ${topic}에 대해 이야기해 보려고 해요. ${
+    friendly: `안녕하세요${clientName ? `, ${clientName}입니다` : ""}! ${topic === clientName ? "저희 가게를 소개할게요." : `오늘은 ${topic}에 대해 이야기해 보려고 해요.`} ${
       main ? `특히 '${main}'${particle(main, "을/를")} 찾아보셨던 분이라면 끝까지 읽어 보세요.` : "처음 알아보시는 분도 편하게 읽을 수 있게 정리했어요."
     }`,
     professional: `${josa(topic, "은/는")} 막상 알아보기 시작하면 확인할 것이 많은 주제입니다. 이 글에서는 ${
@@ -126,13 +176,13 @@ function blogPost(b: NormalizedBrief, seed: number): DraftContent {
   };
 
   const whyHeading: Record<Tone, string> = {
-    friendly: `${topic}, 왜 요즘 많이 찾을까요?`,
+    friendly: `${topic}, 이런 점이 좋아요`,
     professional: `${topic}의 핵심`,
     emotional: `왜 ${topic}이었을까`,
-    witty: `왜 다들 ${topic} 얘기일까?`,
+    witty: `${topic}, 결론부터 말하면`,
   };
   const whyBody: Record<Tone, string> = {
-    friendly: `요즘 ${josa(topic, "을/를")} 찾는 분들이 부쩍 늘었어요. 한 번 경험해 보면 왜 다시 찾게 되는지 금방 알 수 있거든요. ${check(`${topic}만의 특징이나 계기 한두 가지`)}를 먼저 짚고 넘어갈게요.`,
+    friendly: `가장 먼저 말씀드리고 싶은 건 이거예요. ${check(`${topic}만의 특징이나 계기 한두 가지`)}`,
     professional: `${josa(topic, "을/를")} 고를 때는 눈에 띄는 장점보다 나에게 맞는 기준을 먼저 세우는 것이 중요합니다. ${check(`${topic}의 대표적인 특징과 근거`)}를 기준 삼아 비교하면 선택이 훨씬 쉬워집니다.`,
     emotional: `처음 ${josa(topic, "을/를")} 만났던 날을 떠올려 봅니다. ${check("고객이 기억할 만한 장면이나 에피소드")} 같은 작은 순간들이 모여 지금의 이야기가 되었습니다.`,
     witty: `이유는 간단합니다. 한 번 알게 되면 모르던 때로 돌아가기 어렵거든요. ${check(`${topic}의 결정적인 장점 한 가지`)}, 이게 핵심입니다.`,
@@ -168,14 +218,20 @@ function blogPost(b: NormalizedBrief, seed: number): DraftContent {
     `A. 처음이라면 기본부터 차근차근 시작하면 충분합니다. ${check("초보자에게 권하는 구체적인 방법")}`,
     "",
     `Q. 비용은 어느 정도 생각하면 될까요?`,
-    `A. ${check("가격대 또는 문의 방법")}`,
-  ].join("\n");
+    `A. ${facts.known.price ? `${facts.known.price}입니다.` : check("가격대 또는 문의 방법")}`,
+  ].slice(0, facts.leaveOut.has("price") ? 2 : undefined).join("\n");
 
-  const visit = VISIT_INDUSTRIES.has(b.industry ?? "");
+  const { known } = facts;
+  const visit = VISIT_INDUSTRIES.has(b.industry ?? "") || Boolean(known.hours || known.place || known.parking);
   const infoHeading = visit ? "이용 안내" : "문의 안내";
   const infoItems = visit
-    ? [`위치: ${check("주소와 찾아오는 길")}`, `운영 시간: ${check("요일별 운영 시간")}`, `예약·문의: ${check("전화번호 또는 예약 링크")}`]
-    : [`구매·도입 문의: ${check("연락처 또는 링크")}`, `상담 가능 시간: ${check("평일 상담 시간")}`];
+    ? [
+        ...(facts.leaveOut.has("place") ? [] : [factOr(facts, "place", "위치", "주소와 찾아오는 길")]),
+        factOr(facts, "hours", "운영 시간", "요일별 운영 시간"),
+        ...(known.parking ? [factLine("parking", known.parking)] : []),
+        ...(facts.leaveOut.has("phone") ? [] : [factOr(facts, "phone", "예약·문의", "전화번호 또는 예약 링크")]),
+      ]
+    : [factOr(facts, "phone", "구매·도입 문의", "연락처 또는 링크"), `상담 가능 시간: ${check("평일 상담 시간")}`];
 
   const closing: Record<Tone, string> = {
     friendly: `오늘은 ${topic}에 대해 알아봤어요. 궁금한 점은 댓글로 남겨 주세요. 다음 글에서 또 만나요!`,
@@ -185,12 +241,23 @@ function blogPost(b: NormalizedBrief, seed: number): DraftContent {
   };
 
   const counts = { short: 1, medium: 2, long: 3 }[b.length];
-  const sections: string[] = [intro[tone], `## ${whyHeading[tone]}`, whyBody[tone]];
-  for (const keyword of keywords.slice(0, counts)) sections.push(`## ${keywordHeading[tone](keyword)}`, keywordBody[tone](keyword));
-  if (b.length !== "short") sections.push(`## ${howHeading[tone]}`, howSteps.map((s) => `- ${s}`).join("\n"));
+  // What the client told us comes first; with real facts in hand, fewer keyword sections have to ask for more.
+  const told = factLines(facts, ["price", "period"]);
+  const opening = told.length ? told.map((line) => `- ${line}`).join("\n") : whyBody[tone];
+  const sections: string[] = [intro[tone], `## ${whyHeading[tone]}`, opening];
+  // The intro already carries the first keyword.
+  const covered = (keyword: string) => keyword === main || topic.includes(keyword) || told.some((line) => line.includes(keyword));
+  const open = told.length ? keywords.filter((keyword) => !covered(keyword)).slice(0, counts - 1) : keywords.slice(0, counts);
+  for (const keyword of open) sections.push(`## ${keywordHeading[tone](keyword)}`, keywordBody[tone](keyword));
+  if (b.length !== "short") {
+    if (told.length && visit) {
+      const forWhom = [...(facts.audience ? [facts.audience] : []), ...keywords.slice(0, 3).map((k) => `${josa(k, "을/를")} 찾고 계셨던 분`)];
+      if (forWhom.length) sections.push("## 이런 분께 권해요", forWhom.map((line) => `- ${line}`).join("\n"));
+    } else sections.push(`## ${howHeading[tone]}`, howSteps.map((s) => `- ${s}`).join("\n"));
+  }
   if (b.length === "long") sections.push("## 자주 묻는 질문", faq);
   sections.push(`## ${infoHeading}`, infoItems.map((s) => `- ${s}`).join("\n"));
-  sections.push(closing[tone]);
+  sections.push(facts.audience && !(told.length && visit && b.length !== "short") ? `${welcome(facts.audience)} ${closing[tone]}` : closing[tone]);
   const tags = hashtags(keywords, topic);
   sections.push(tags);
 
@@ -200,7 +267,7 @@ function blogPost(b: NormalizedBrief, seed: number): DraftContent {
 // ------------------------------------------------------- product description
 
 function productDescription(b: NormalizedBrief, seed: number): DraftContent {
-  const { tone, keywords } = b;
+  const { tone, keywords, facts } = b;
   const topic = b.subject;
   const title = keywords.length ? `${b.topic} | ${keywords.slice(0, 2).join(" · ")}` : b.topic;
 
@@ -219,9 +286,13 @@ function productDescription(b: NormalizedBrief, seed: number): DraftContent {
   };
   const genericFeatures = [`쓰임새: ${check("제품의 주요 용도")}`, `디자인: ${check("크기·색상·마감")}`, `관리: ${check("세척·보관 방법")}`];
   const featureCount = { short: 2, medium: 3, long: 5 }[b.length];
-  const features = [...keywords.map((k) => featureLine[tone](k)), ...genericFeatures].slice(0, featureCount);
+  const told = factLines(facts, ["period"]);
+  const uncovered = keywords.filter((k) => !told.some((line) => line.includes(k)));
+  const asked = [...uncovered.map((k) => featureLine[tone](k)), ...genericFeatures];
+  const features = [...told, ...asked.slice(0, Math.max(0, featureCount - told.length))];
 
   const forWhom = [
+    ...(facts.audience ? [facts.audience] : []),
     `${josa(topic, "을/를")} 처음 써 보는 분`,
     `선물할 만한 ${josa(topic, "을/를")} 찾는 분`,
     keywords[0] ? `${josa(keywords[0], "을/를")} 중요하게 생각하는 분` : "오래 두고 쓸 제품을 고르는 분",
@@ -235,7 +306,7 @@ function productDescription(b: NormalizedBrief, seed: number): DraftContent {
     "## 이런 분께 추천해요",
     forWhom.slice(0, b.length === "short" ? 2 : 3).map((f) => `- ${f}`).join("\n"),
     "## 구성·사양",
-    [`- 구성: ${check("본품과 구성품")}`, `- 크기·용량: ${check("정확한 수치")}`, `- 소재·성분: ${check("소재 또는 전성분")}`].join("\n"),
+    [`- 구성: ${check("본품과 구성품")}`, `- 크기·용량: ${check("정확한 수치")}`, `- 소재·성분: ${check("소재 또는 전성분")}`, ...(facts.known.price ? [`- ${factLine("price", facts.known.price)}`] : [])].join("\n"),
   ];
   if (b.length !== "short") {
     sections.push(
@@ -243,8 +314,12 @@ function productDescription(b: NormalizedBrief, seed: number): DraftContent {
       ["- 받으신 뒤 구성품이 모두 들어 있는지 먼저 확인해 주세요.", `- ${check("사용 순서 또는 권장 사용법")}`, "- 처음 사용 전 제품 설명서의 주의 사항을 꼭 읽어 주세요."].join("\n"),
     );
   }
+  const visitLines = (["hours", "place", "parking", ...(b.length === "long" ? [] : ["phone" as const])] as const).flatMap((key) =>
+    facts.known[key] ? [`- ${factLine(key, facts.known[key])}`] : [],
+  );
+  if (visitLines.length > 0) sections.push("## 매장·문의", visitLines.join("\n"));
   if (b.length === "long") {
-    sections.push("## 배송·교환 안내", [`- 출고: ${check("주문 마감 시각과 출고일")}`, `- 교환·반품: ${check("기간과 조건")}`, `- 문의: ${check("고객센터 연락처")}`].join("\n"));
+    sections.push("## 배송·교환 안내", [`- 출고: ${check("주문 마감 시각과 출고일")}`, `- 교환·반품: ${check("기간과 조건")}`, `- ${factOr(facts, "phone", "문의", "고객센터 연락처")}`].join("\n"));
   }
   return { title, body: sections.join("\n\n") };
 }
@@ -252,7 +327,11 @@ function productDescription(b: NormalizedBrief, seed: number): DraftContent {
 // ------------------------------------------------------------ ad copy set
 
 function adCopySet(b: NormalizedBrief, seed: number): DraftContent {
-  const { tone, keywords } = b;
+  const { tone, keywords, facts } = b;
+  const told = [
+    ...factLines(facts, ["price", "period", "hours", "place", "parking", "phone"]),
+    ...(facts.audience ? [welcome(facts.audience)] : []),
+  ];
   const { name: topic } = splitOccasion(b.subject);
   // Keywords that only repeat the product name add nothing to a headline.
   const [k1, k2] = keywords.filter((k) => !b.subject.includes(k));
@@ -288,16 +367,17 @@ function adCopySet(b: NormalizedBrief, seed: number): DraftContent {
     "## 헤드라인",
     heads.map((h, i) => `- ${"ABC"[i]}. ${h}`).join("\n"),
     "## 서브 카피",
-    subs[tone].map((s) => `- ${s}`).join("\n"),
+    (b.length === "short" ? [...told, ...subs[tone].slice(0, 1)] : [...told.slice(0, 3), ...subs[tone]].slice(0, told.length ? 3 : 2)).map((s) => `- ${s}`).join("\n"),
     "## 검색광고",
     [`- 제목 (15자 이내): ${searchTitle}`, `- 설명 (45자 이내): ${searchDescription}`].join("\n"),
   ];
   if (b.length !== "short") {
+    const offer = (ask: string) => (told.length ? told.join("\n") : check(ask));
     const sns: Record<Tone, string> = {
-      friendly: `${heads[0]}\n${b.subject} 소식, 가장 먼저 전해 드려요.\n${check("혜택·기간 등 이벤트 내용")}\n자세한 내용은 프로필 링크에서 확인하세요.`,
-      professional: `${heads[0]}\n${topic}에 대한 자세한 안내를 준비했습니다.\n${check("핵심 혜택 또는 조건")}\n상세 정보는 링크에서 확인하실 수 있습니다.`,
-      emotional: `${heads[0]}\n바쁜 하루 사이, 잠시 쉬어 가도 괜찮아요.\n${check("계절·상황에 맞는 한 줄")}\n링크에서 이야기를 이어 보세요.`,
-      witty: `${heads[0]}\n저장 필수, 공유 권장.\n${check("이벤트 혜택")}\n더 궁금하면 프로필 링크 클릭!`,
+      friendly: `${heads[0]}\n${b.subject} 소식, 가장 먼저 전해 드려요.\n${offer("혜택·기간 등 이벤트 내용")}\n자세한 내용은 프로필 링크에서 확인하세요.`,
+      professional: `${heads[0]}\n${topic}에 대한 자세한 안내를 준비했습니다.\n${offer("핵심 혜택 또는 조건")}\n상세 정보는 링크에서 확인하실 수 있습니다.`,
+      emotional: `${heads[0]}\n바쁜 하루 사이, 잠시 쉬어 가도 괜찮아요.\n${offer("계절·상황에 맞는 한 줄")}\n링크에서 이야기를 이어 보세요.`,
+      witty: `${heads[0]}\n저장 필수, 공유 권장.\n${offer("이벤트 혜택")}\n더 궁금하면 프로필 링크 클릭!`,
     };
     sections.push("## SNS 게시물", `${sns[tone]}\n${hashtags(keywords, topic)}`);
   }
@@ -306,7 +386,7 @@ function adCopySet(b: NormalizedBrief, seed: number): DraftContent {
       "## 배너 문구",
       [`- 메인: ${heads[1]}`, `- 보조: ${pick(subs[tone], seed)}`, `- 버튼: ${tone === "professional" ? "자세히 보기" : "지금 보기"}`].join("\n"),
       "## 카카오톡 채널 메시지",
-      `(광고) ${b.subject} 소식을 전해 드립니다.\n${heads[2]}\n${check("혜택 내용과 기간")}\n수신 거부: 채널 차단`,
+      `(광고) ${b.subject} 소식을 전해 드립니다.\n${heads[2]}\n${told.length ? told.join("\n") : check("혜택 내용과 기간")}\n수신 거부: 채널 차단`,
     );
   }
   return { title: `${b.subject} 광고 문구`, body: sections.join("\n\n") };

@@ -32,6 +32,7 @@ import {
   setBookingStatus,
   updateBooking,
 } from "./store/bookings";
+import { rememberBooking } from "./own-bookings";
 import { createCustomer, deleteCustomer, updateCustomer } from "./store/customers";
 import { createService, deleteService, setPlan, updateService, updateShop } from "./store/shop";
 
@@ -55,14 +56,20 @@ export const createBookingAction = formAction(ownerBookingSchema, async (input) 
 
 export const updateBookingAction = formAction(bookingUpdateSchema, async (input) => {
   const { db, workspaceId } = await ctx();
-  await updateBooking(db, workspaceId, input);
+  const { previous, status } = await updateBooking(db, workspaceId, input, seoulClock());
   refresh();
-  return { message: `예약을 ${formatDayLabel(input.date)} ${formatMinute(input.time)}(으)로 고쳤어요.` };
+  const when = `${formatDayLabel(input.date)} ${formatMinute(input.time)}`;
+  if (status === "cancelled") {
+    return { message: `${when}으로 고쳤지만 아직 취소된 예약이에요. 다시 받으시려면 ‘대기’ 도장을 눌러 주세요.` };
+  }
+  return {
+    message: `고쳤어요. 이제 ${when} 예약이에요.${previous !== status ? " ‘안 오심’은 지우고 ‘확정’으로 바꿨어요." : ""}`,
+  };
 });
 
 export const setBookingStatusAction = action(statusChangeSchema, async ({ id, status }) => {
   const { db, workspaceId } = await ctx();
-  const before = await setBookingStatus(db, workspaceId, id, status);
+  const before = await setBookingStatus(db, workspaceId, id, status, seoulClock());
   refresh();
   return {
     data: { previous: before.previous },
@@ -86,6 +93,7 @@ export const deleteBookingAction = action(
 export const bookOnlineAction = formAction(onlineBookingSchema, async (input) => {
   const { db, workspaceId } = await ctx();
   const { id } = await createOnlineBooking(db, workspaceId, input, seoulClock());
+  await rememberBooking(id);
   refresh();
   redirect(`/micro-saas/book?receipt=${id}`);
 });

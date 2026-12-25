@@ -80,7 +80,7 @@ export function Settings({ data }: { data: Data }) {
               </Link>
             </li>
             <li>
-              <Link href="/micro-saas/book">
+              <Link href="/micro-saas/book?preview=1">
                 <span>손님이 보는 예약 페이지</span>
                 <Icon name="right" />
               </Link>

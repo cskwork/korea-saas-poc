@@ -145,6 +145,7 @@
 
 .bannerTop {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
@@ -704,5 +705,428 @@
   .previewNote,
   .deliveryActions {
     display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 수정 요청: work a 검수 sent back */
+
+.fixes {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 18px 22px;
+  background: #fffbea;
+  border-top: 6px solid var(--yellow);
+}
+
+.fixList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 12px 0;
+}
+
+.fixList li + li {
+  border-top: 1px solid #ecdca0;
+}
+
+.fixList li > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.fixWho {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.fixWho a {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.fixText {
+  margin-top: 2px;
+  max-width: 68ch;
+}
+
+.fixNote {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff1b8;
+  color: #4a3200;
+}
+
+.fixNote strong,
+.fixNote span {
+  display: block;
+}
+
+.bannerFix {
+  padding: 8px 10px;
+  background: #fff1b8;
+  color: #4a3200;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.bannerFix strong {
+  margin-right: 4px;
+}
+
+.plateFix {
+  justify-self: start;
+  padding: 2px 8px;
+  background: var(--yellow);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.sendBack {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 12px;
+  padding: 16px;
+  background: var(--ground);
+}
+
+/* ---------------------------------------------------------------- 접수: what happens after sending */
+
+.received {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+  padding: 16px 22px;
+  background: var(--cobalt-deep);
+  color: #fff;
+}
+
+.received p {
+  flex: 1 1 360px;
+}
+
+.received strong {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.received p > span {
+  color: rgb(255 255 255 / 0.88);
+}
+
+.receiptHead {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 26px 28px;
+  background: var(--cobalt);
+  color: #fff;
+}
+
+.receiptHead h1,
+.receiptHead .deliverySender {
+  color: #fff;
+}
+
+.receiptHead .deliverySender {
+  margin-top: 8px;
+  font-size: 1.0625rem;
+}
+
+.receiptHead svg {
+  color: var(--yellow);
+}
+
+.receiptSteps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.receiptSteps li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 22px 48px;
+  counter-increment: step;
+}
+
+.receiptSteps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--vinyl);
+  box-shadow: inset 0 0 0 2px var(--steel-3);
+  font-weight: 800;
+}
+
+.receiptSteps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: 0;
+  left: 15px;
+  width: 2px;
+  background: var(--steel-2);
+}
+
+.receiptSteps li[data-state="done"]::before {
+  background: var(--cobalt);
+  box-shadow: none;
+  color: #fff;
+}
+
+.receiptSteps li[data-state="next"]::before {
+  background: var(--yellow);
+  box-shadow: none;
+}
+
+.receiptSteps strong {
+  font-size: 1.0625rem;
+}
+
+.receiptSteps span {
+  color: var(--ink-2);
+}
+
+.receiptAction {
+  margin-top: 8px;
+}
+
+.addContact {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) auto;
+  gap: 8px 12px;
+  justify-content: start;
+  align-items: start;
+  margin-top: 12px;
+}
+
+/* Level with the input, below its label. */
+.addContact > button {
+  margin-top: 31px;
+}
+
+.demoFact {
+  padding: 12px 16px;
+  background: #fff7d6;
+  color: #5a4600;
+  font-size: 0.9375rem;
+}
+
+/* ---------------------------------------------------------------- 글 맡기기 */
+
+.request {
+  display: grid;
+  gap: 28px;
+}
+
+.requestHead {
+  display: grid;
+  gap: 12px;
+}
+
+.sentRequests ul {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sentRequests a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--cobalt-wash);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sentRequests a:hover strong {
+  text-decoration: underline;
+}
+
+.sentRequests span {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.sentRequests svg {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.requestSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requestSteps li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 16px;
+  background: var(--cobalt-wash);
+  color: var(--cobalt-deep);
+}
+
+.requestSteps span {
+  font-size: 0.875rem;
+}
+
+.prices {
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  background: var(--vinyl);
+  border-top: 4px solid var(--steel-3);
+}
+
+.prices dl {
+  display: grid;
+  margin: 0;
+}
+
+.prices dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--steel-1);
+}
+
+.prices dt {
+  font-weight: 700;
+}
+
+.prices dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.asks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  background: var(--cobalt-wash);
+}
+
+.asks legend {
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding: 0;
+}
+
+.asks legend strong,
+.asks legend span {
+  display: block;
+}
+
+.asks legend span {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.toneExample {
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.asideClient {
+  background: var(--cobalt-wash);
+  border-top-color: var(--cobalt);
+}
+
+.keptNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 14px;
+  background: #fff7d6;
+  color: #5a4600;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+  .fixes {
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 16px var(--gutter);
+  }
+
+  .fixList .fixText + a,
+  .fixList li > a {
+    flex: 1 1 100%;
+  }
+
+  .requestSteps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .requestSteps li {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 10px 14px;
+  }
+
+  .addContact {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .addContact > button {
+    margin-top: 0;
+  }
+
+  .receiptHead {
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 22px var(--gutter);
+  }
+
+  .prices dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .asks {
+    padding: 16px 14px;
   }
 }

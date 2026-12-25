@@ -25,8 +25,8 @@ export default async function BookPage({ searchParams }: { searchParams: SearchP
     <BookingPage
       data={data}
       receipt={receipt}
-      requestedTime={one(params.time)}
-      moved={Object.keys(params).length > 0}
+      requested={{ service: one(params.service), date: one(params.date), time: one(params.time) }}
+      moved={Object.keys(params).some((key) => key !== "preview")}
     />
   );
 }

@@ -7,9 +7,9 @@ import { buildSeedRows } from "./seed-data";
 export async function seedStudio(
   db: Database<typeof schema>,
   workspaceId: string,
-  today = seoulDateKey(),
+  now = new Date(),
 ): Promise<void> {
-  const rows = buildSeedRows(workspaceId, today);
+  const rows = buildSeedRows(workspaceId, seoulDateKey(now), now);
   await db.insert(schema.packages).values(rows.packages);
   await db.insert(schema.orders).values(rows.orders);
   await db.insert(schema.orderEvents).values(rows.events);

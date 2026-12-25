@@ -26,6 +26,9 @@ export function Notifications({ data }: { data: Data }) {
         <p className={styles.disclaimer}>
           이 데모는 알림톡을 직접 보내지 않아요. 완성된 문구를 복사해 쓰던 카카오톡이나 문자에 붙여 넣으세요.
         </p>
+        {queue.missed.length > 0 ? (
+          <NoticeQueue title="안 오신 손님" note="최근 7일 · 다시 예약 권하기" notices={queue.missed} today={clock.date} empty="" />
+        ) : null}
         <NoticeQueue
           title={reminderDay ? `${reminderDay} 방문 리마인더` : "방문 리마인더"}
           note="다음 예약일의 확정 손님"
@@ -63,7 +66,16 @@ export function Notifications({ data }: { data: Data }) {
             }))}
           />
         ) : null}
-        <KakaoPreview shopName={shop.name} message={message} sentAt={formatMinute(clock.minute)} />
+        <KakaoPreview
+          shopName={shop.name}
+          message={message}
+          sentAt={formatMinute(clock.minute)}
+          empty={
+            type === "missed"
+              ? "예약장에서 ‘안 오심’을 누르면 그 손님께 보낼 문구가 여기에 나와요."
+              : "보낼 예약이 생기면 여기에 메시지가 나타나요."
+          }
+        />
         {booking && !noticeFits(type, booking.status) ? (
           <p className={ui.warn} role="note">
             이 예약은 지금 {STATUS_LABEL[booking.status]} 상태예요. {NOTICE_LABEL[type]} 문구를 보내도 되는지 먼저 확인하세요.

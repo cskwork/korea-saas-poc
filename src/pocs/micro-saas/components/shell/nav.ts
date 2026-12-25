@@ -18,7 +18,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/micro-saas/customers", label: "고객 관리", short: "고객", icon: "users" },
   { href: "/micro-saas/notifications", label: "안내 문구", short: "안내", icon: "chat" },
   { href: "/micro-saas/stats", label: "월 결산", short: "결산", icon: "chart", wideOnly: true },
-  { href: "/micro-saas/book", label: "고객 예약 페이지", short: "예약페이지", icon: "link" },
+  { href: "/micro-saas/book?preview=1", label: "고객 예약 페이지", short: "예약창구", icon: "link" },
   { href: "/micro-saas/pricing", label: "요금제", short: "요금제", icon: "won", wideOnly: true },
   { href: "/micro-saas/settings", label: "매장 설정", short: "설정", icon: "settings" },
 ];

@@ -232,8 +232,8 @@ export function buildSeedRows(workspaceId: string, clock: Clock = seoulClock()):
   };
 }
 
-export async function seedMicroSaas(db: Database<MicroSaasSchema>, workspaceId: string): Promise<void> {
-  const rows = buildSeedRows(workspaceId);
+export async function seedMicroSaas(db: Database<MicroSaasSchema>, workspaceId: string, now = new Date()): Promise<void> {
+  const rows = buildSeedRows(workspaceId, seoulClock(now));
   await db.insert(shops).values(rows.shop);
   await db.insert(services).values(rows.services);
   await db.insert(customers).values(rows.customers);

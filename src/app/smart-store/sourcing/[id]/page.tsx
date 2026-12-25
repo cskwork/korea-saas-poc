@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { formatNumber } from "@/core/format";
 import { CatalogDetail } from "@/pocs/smart-store/components/sourcing/CatalogDetail";
-import { getCatalogItem } from "@/pocs/smart-store/server/queries";
+import { getCatalogItem, getCopywriterStatus } from "@/pocs/smart-store/server/queries";
 
 export const maxDuration = 60;
 
@@ -26,5 +26,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  return <CatalogDetail {...await load(params)} />;
+  return <CatalogDetail {...await load(params)} writer={getCopywriterStatus()} />;
 }

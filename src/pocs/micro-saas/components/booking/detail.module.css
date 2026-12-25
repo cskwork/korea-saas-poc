@@ -11,7 +11,7 @@
 
   /* Level with the slip, below the back link. */
   .record {
-    margin-top: 68px;
+    margin-top: 60px;
   }
 }
 
@@ -54,7 +54,7 @@
 
 .page {
   display: grid;
-  gap: var(--s8);
+  gap: var(--s6);
   max-width: 880px;
 }
 
@@ -78,6 +78,35 @@
 .back svg {
   width: 16px;
   height: 16px;
+}
+
+/* What people open a booking for, before the record itself. */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.edit {
+  scroll-margin-top: 84px;
+}
+
+.edit:target .editBody {
+  animation: point-out 1.2s var(--ease-out);
+}
+
+@keyframes point-out {
+  from {
+    background: var(--wait-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit:target .editBody {
+    animation: none;
+  }
 }
 
 .slipBody {

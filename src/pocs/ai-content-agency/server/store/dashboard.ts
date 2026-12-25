@@ -14,6 +14,7 @@ import {
   type OrderFacts,
 } from "../../domain/stats";
 import type { Db } from "./db";
+import { listFixes } from "./drafts";
 import { currentPlan } from "./plans";
 
 export interface StandOrder extends OrderFacts {
@@ -26,7 +27,7 @@ export interface StandOrder extends OrderFacts {
 /** Everything the 현황 page shows, computed from the workspace's orders and drafts. */
 export async function loadDashboard(db: Db, workspaceId: string, now: Date = new Date()) {
   const today = seoulDateKey(now);
-  const [orderRows, plan, recentDrafts] = await Promise.all([
+  const [orderRows, plan, recentDrafts, fixes] = await Promise.all([
     db
       .select({
         id: orders.id,
@@ -57,6 +58,7 @@ export async function loadDashboard(db: Db, workspaceId: string, now: Date = new
       .where(eq(drafts.workspaceId, workspaceId))
       .orderBy(desc(drafts.updatedAt))
       .limit(5),
+    listFixes(db, workspaceId),
   ]);
 
   const facts: StandOrder[] = orderRows.map((row) => ({
@@ -94,6 +96,7 @@ export async function loadDashboard(db: Db, workspaceId: string, now: Date = new
     usage: { plan, used: ordersThisMonth(facts, today) },
     output: { orders: deliveredThisMonth.length, characters: deliveredCharacters },
     recentDrafts,
+    fixes,
   };
 }
 

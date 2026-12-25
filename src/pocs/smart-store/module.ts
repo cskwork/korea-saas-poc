@@ -6,5 +6,5 @@ import { seedSmartStore } from "./db/seed";
 export const smartStore = defineModule({
   id: "smart-store",
   schema,
-  seed: (db, workspaceId) => seedSmartStore(db, workspaceId),
+  seed: seedSmartStore,
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OpenAtTop } from "@/core/navigation/OpenAtTop";
 import { ModuleRoot } from "@/pocs/ai-content-agency/components/shell/ModuleRoot";
 import { meta } from "@/pocs/ai-content-agency/meta";
 
@@ -15,5 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default function GeulpumDemoLayout({ children }: { children: React.ReactNode }) {
-  return <ModuleRoot>{children}</ModuleRoot>;
+  return (
+    <ModuleRoot>
+      <OpenAtTop />
+      {children}
+    </ModuleRoot>
+  );
 }

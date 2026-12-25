@@ -7,7 +7,7 @@ import styles from "../ui/filters.module.css";
 const TABS = [
   { value: "", label: "전체" },
   { value: "selling", label: "판매중" },
-  { value: "paused", label: "판매중지" },
+  { value: "paused", label: "판매 안 함" },
 ] as const;
 
 export function ListingFiltersBar({

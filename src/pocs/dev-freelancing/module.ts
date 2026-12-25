@@ -1,3 +1,4 @@
+import { seoulDateKey } from "@/core/format";
 import { defineModule } from "@/core/modules/define";
 import * as schema from "./db/schema";
 import { seedDemo } from "./db/seed";
@@ -6,5 +7,5 @@ import { seedDemo } from "./db/seed";
 export const devFreelancing = defineModule({
   id: "dev-freelancing",
   schema,
-  seed: (db, workspaceId) => seedDemo(db, workspaceId),
+  seed: (db, workspaceId, now) => seedDemo(db, workspaceId, seoulDateKey(now)),
 });

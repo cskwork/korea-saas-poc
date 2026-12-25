@@ -34,6 +34,14 @@ export const TONE_LABEL: Record<Tone, string> = {
   witty: "재치 있게",
 };
 
+/** One line in each voice, so nobody has to guess what 감성적으로 sounds like. */
+export const TONE_EXAMPLE: Record<Tone, string> = {
+  friendly: "“오늘 끓인 국밥, 뜨끈할 때 드시러 오세요.”",
+  professional: "“매일 아침 끓인 육수로 국밥을 냅니다.”",
+  emotional: "“찬 바람 부는 날, 국밥 한 그릇이 생각납니다.”",
+  witty: "“해장이요? 국밥 앞에서는 설명이 필요 없죠.”",
+};
+
 export const LENGTHS = ["short", "medium", "long"] as const;
 export type Length = (typeof LENGTHS)[number];
 
@@ -50,8 +58,27 @@ export const LENGTH_TARGET: Record<ContentKind, Record<Length, number>> = {
   ad: { short: 200, medium: 350, long: 550 },
 };
 
-export const INDUSTRIES = ["F&B", "뷰티", "헬스케어", "교육", "펫", "IT/테크", "가전", "제조", "생활/리빙"] as const;
+/** Stored values. What people read is INDUSTRY_LABEL: a shop owner looks for 음식점, not F&B. */
+export const INDUSTRIES = ["F&B", "뷰티", "헬스케어", "교육", "펫", "생활/리빙", "가전", "제조", "IT/테크", "기타"] as const;
 export type Industry = (typeof INDUSTRIES)[number];
+
+export const INDUSTRY_LABEL: Record<Industry, string> = {
+  "F&B": "음식점·카페",
+  뷰티: "미용·화장품",
+  헬스케어: "병원·건강",
+  교육: "학원·교육",
+  펫: "반려동물",
+  "생활/리빙": "생활용품·인테리어",
+  가전: "가전제품",
+  제조: "제조·공방",
+  "IT/테크": "앱·IT 서비스",
+  기타: "그 밖의 업종",
+};
+
+/** A stored industry in plain words; a value this version does not know is shown as it was saved. */
+export function industryLabel(stored: string): string {
+  return INDUSTRY_LABEL[stored as Industry] ?? stored;
+}
 
 export const MAX_KEYWORDS = 8;
 export const MAX_KEYWORD_LENGTH = 20;

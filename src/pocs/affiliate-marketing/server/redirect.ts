@@ -1,7 +1,9 @@
 import "server-only";
 import { getDb } from "@/core/db";
+import { getModuleContext } from "@/core/modules/context";
 import { logger, serializeError } from "@/core/logger";
 import * as schema from "../db/schema";
+import { affiliateMarketing } from "../module";
 import { isPlausibleCode } from "../domain/codes";
 import { classifyDevice, isBotUserAgent, isSafeDestination, referrerHostOf, resolveClickChannel } from "../domain/tracking";
 import { recordClick, resolveCode } from "./tracking";
@@ -29,8 +31,13 @@ export async function resolveRedirect(request: RedirectRequest): Promise<Redirec
   const code = request.code.trim().toLowerCase();
   if (!isPlausibleCode(code)) return { kind: "missing" };
   try {
-    const db = await getDb(schema);
-    const link = await resolveCode(db, code);
+    let db = await getDb(schema);
+    let link = await resolveCode(db, code);
+    if (!link) {
+      // While the shared database is out, the visitor's own links live in their copy.
+      const own = await getModuleContext(affiliateMarketing);
+      if (own.standIn) link = await resolveCode((db = own.db), code);
+    }
     if (!link || !isSafeDestination(link.destinationUrl)) return { kind: "missing" };
     if (link.status === "expired") return { kind: "ended", productName: link.productName };
 

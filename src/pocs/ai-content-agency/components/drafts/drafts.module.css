@@ -671,3 +671,131 @@
     grid-row: 2;
   }
 }
+
+/* ---------------------------------------------------------------- the editor's own status and what comes next */
+
+.afterTools {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 24px;
+}
+
+.afterTools:has(> :nth-child(2)):not(:empty) {
+  margin-bottom: 16px;
+}
+
+.afterTools > div:empty {
+  display: none;
+}
+
+.keptNote,
+.nextStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.keptNote {
+  padding: 10px 14px;
+  background: #fff7d6;
+  color: #5a4600;
+  font-size: 0.875rem;
+}
+
+.keptNote > span,
+.nextStep > p {
+  flex: 1 1 260px;
+}
+
+.nextStep {
+  padding: 14px 18px;
+  background: var(--cobalt-wash);
+  color: var(--cobalt-deep);
+  font-weight: 600;
+}
+
+.editorStatus {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.blankButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #fff1b8;
+  color: #6b3b00;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.blankButton:hover {
+  background: var(--yellow);
+}
+
+.blankButton span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.request {
+  padding: 14px 16px;
+  background: var(--ground);
+}
+
+.request summary {
+  min-height: 28px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.request dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+}
+
+.request dt {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.request dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.fixBadge {
+  padding: 0 6px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .blankButton {
+    min-height: 44px;
+  }
+}

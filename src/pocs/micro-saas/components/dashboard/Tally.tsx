@@ -2,8 +2,8 @@ import type { Tally as TallyCounts } from "../../domain/stats";
 import { Mark } from "../world/Stamp";
 import styles from "./dashboard.module.css";
 
-/** Four ruled cells in one ink frame: 전체, 확정, 대기, 취소, each with its mark shape. */
-export function Tally({ tally, label, totalLabel = "오늘 전체 예약" }: { tally: TallyCounts; label: string; totalLabel?: string }) {
+/** Ruled cells in one ink frame: 전체, 확정, 대기, 취소 (and 안 오심 once there is one), each with its mark shape. */
+export function Tally({ tally, label, totalLabel = "전체" }: { tally: TallyCounts; label: string; totalLabel?: string }) {
   return (
     <dl className={styles.tally} aria-label={label}>
       <div className={styles.tallyCell}>
@@ -31,6 +31,14 @@ export function Tally({ tally, label, totalLabel = "오늘 전체 예약" }: { t
         </dt>
         <dd>{tally.cancelled}</dd>
       </div>
+      {tally.noShow > 0 ? (
+        <div className={styles.tallyCell}>
+          <dt>
+            <Mark status="no_show" />안 오심
+          </dt>
+          <dd>{tally.noShow}</dd>
+        </div>
+      ) : null}
     </dl>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { refusesWrites } from "@/core/db/failover";
 import { logger, serializeError } from "@/core/logger";
 
 /**
@@ -39,6 +40,16 @@ export class UserError extends Error {
 
 type HandlerResult<TData> = void | { data?: TData; message?: string };
 
+/**
+ * Runs an action so that `keep` can store its changes once the handler succeeded. Set by the module
+ * context (server only); this file is also part of client bundles, for its types and `idleState`.
+ */
+type ActionScope = <T>(handler: (keep: () => Promise<void>) => Promise<T>) => Promise<T>;
+let runInScope: ActionScope = (handler) => handler(async () => {});
+export function setActionScope(scope: ActionScope) {
+  runInScope = scope;
+}
+
 /** Wraps a handler as a `(prevState, formData)` action for forms. */
 export function formAction<TSchema extends z.ZodType, TData = undefined>(
   schema: TSchema,
@@ -71,20 +82,39 @@ async function execute<TSchema extends z.ZodType, TData>(
     };
   }
   try {
-    const result = await handler(parsed.data);
+    const result = await runInScope(async (keep) => {
+      try {
+        const outcome = await handler(parsed.data);
+        await keep();
+        return outcome;
+      } catch (error) {
+        // A redirect is how a successful action moves on.
+        if (isNextControlFlow(error)) await keep();
+        throw error;
+      }
+    });
     return { status: "success", data: result?.data, message: result?.message };
   } catch (error) {
     if (error instanceof UserError) return { status: "error", message: error.message };
     // Next.js control-flow errors (redirect(), notFound()) must propagate.
     if (isNextControlFlow(error)) throw error;
     logger.error("action", "unexpected action failure", serializeError(error));
+    if (refusesWrites(error)) {
+      return {
+        status: "error",
+        message:
+          "체험판 저장소가 지금은 새 내용을 받지 못해서 저장하지 못했어요. 데모 데이터를 초기화하면 이 브라우저에 새로 저장하면서 계속 쓸 수 있어요.",
+      };
+    }
     return { status: "error", message: "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요." };
   }
 }
 
 function isNextControlFlow(error: unknown): boolean {
   const digest = (error as { digest?: unknown } | null)?.digest;
-  return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR_FALLBACK"));
+  return (
+    typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR_FALLBACK"))
+  );
 }
 
 /** FormData → plain object. Repeated keys become arrays; `$ACTION_*` framework fields are dropped. */

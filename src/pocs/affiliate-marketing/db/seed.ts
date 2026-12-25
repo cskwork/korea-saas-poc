@@ -157,6 +157,8 @@ async function insertInChunks<T>(rows: T[], size: number, insert: (chunk: T[]) =
 
 export async function seedAffiliateMarketing(db: Db, workspaceId: string, now: Date = new Date()): Promise<void> {
   const random = mulberry32(20260924);
+  // Codes are unique across visitors, and the same on every server instance.
+  const codeRandom = mulberry32(parseInt(workspaceId.slice(0, 8), 16));
   const today = seoulDateKey(now);
 
   const programRows = await db
@@ -173,7 +175,7 @@ export async function seedAffiliateMarketing(db: Db, workspaceId: string, now: D
         return {
           workspaceId,
           programId: programId(link.program),
-          code: generateCode(),
+          code: generateCode((max) => Math.floor(codeRandom() * max)),
           productName: link.productName,
           category: link.category,
           destinationUrl: destinationFor(link),

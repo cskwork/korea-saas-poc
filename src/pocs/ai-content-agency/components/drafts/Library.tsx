@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatNumber, formatRelative } from "@/core/format";
 import type { DraftSource } from "../../db/schema";
 import { CONTENT_KINDS, KIND_LABEL, countCharacters, excerpt, type ContentKind } from "../../domain/content";
-import { orderCode } from "../../domain/pipeline";
+import { STATUS_LABEL, orderCode, type OrderStatus } from "../../domain/pipeline";
 import { countOpenChecks } from "../../domain/templates";
 import type { DraftSort } from "../../server/store/drafts";
 import { buttonClass } from "../ui/buttons";
@@ -68,6 +68,9 @@ interface LibraryDraft {
   orderId: string | null;
   orderNumber: number | null;
   clientName: string | null;
+  orderStatus: OrderStatus | null;
+  /** What a 검수 asked to be fixed, while the order waits for it. */
+  fix: string | null;
 }
 
 export function DraftList({ drafts, filtered }: { drafts: LibraryDraft[]; filtered: boolean }) {
@@ -106,6 +109,8 @@ export function DraftList({ drafts, filtered }: { drafts: LibraryDraft[]; filter
               ) : (
                 <span>의뢰 없음</span>
               )}
+              {draft.orderStatus ? <span>{STATUS_LABEL[draft.orderStatus]}</span> : null}
+              {draft.fix ? <span className={styles.fixBadge}>수정 요청</span> : null}
               <SourceTag source={draft.source} />
               <span>v{draft.currentVersion}</span>
               <span>{formatNumber(countCharacters(draft.body).withSpaces)}자</span>

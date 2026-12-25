@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkListing, countBlanks } from "./listing-check";
+import { countBlanks } from "./listing-blanks";
+import { checkListing } from "./listing-check";
 import { templateListingCopy } from "./listing-copy";
 
 const good = { title: "원목 스탠드 거울 전신 대형 북유럽", description: "원목 거울이에요.", keywords: ["원목 거울"] };

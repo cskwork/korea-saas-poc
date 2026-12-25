@@ -12,7 +12,7 @@ export function CopyButton({
   variant = "secondary",
   size = "regular",
 }: {
-  text: string;
+  text: string | (() => string);
   label?: string;
   variant?: "primary" | "secondary" | "quiet";
   size?: "regular" | "small";
@@ -27,7 +27,7 @@ export function CopyButton({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(typeof text === "function" ? text() : text);
       setState("copied");
     } catch {
       setState("failed");
@@ -45,4 +45,9 @@ export function CopyButton({
       </span>
     </>
   );
+}
+
+/** Copies the address of the page it is on. */
+export function CopyAddress() {
+  return <CopyButton text={() => window.location.href.replace(/[?#].*$/, "")} label="이 주소 복사" size="small" />;
 }

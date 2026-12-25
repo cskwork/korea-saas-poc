@@ -9,6 +9,7 @@
  */
 import nextEnv from "@next/env";
 import { openConnection } from "../src/core/db/connection";
+import { isDatabaseOutage } from "../src/core/db/failover";
 
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -31,7 +32,13 @@ try {
   console.log("[migrate] done");
 } catch (error) {
   console.error("[migrate] failed:", error);
-  process.exitCode = 1;
+  // A full or unreachable database must not stop a deployment: the app serves visitors without it
+  // (core/modules/context.ts), and the next deployment applies what is pending.
+  if (process.argv.includes("--if-configured") && isDatabaseOutage(error)) {
+    console.warn("[migrate] the database takes no changes right now: continuing with pending migrations.");
+  } else {
+    process.exitCode = 1;
+  }
 } finally {
   await connection.close();
 }

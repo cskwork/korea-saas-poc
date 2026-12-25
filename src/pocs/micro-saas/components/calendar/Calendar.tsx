@@ -97,7 +97,7 @@ export function Calendar({ data }: { data: CalendarData }) {
             <p className={ui.sheetNote}>
               {dayClosed ? "휴무일 · " : ""}
               {dayTally.total > 0
-                ? `${dayTally.total}건 · 확정 ${dayTally.confirmed} · 대기 ${dayTally.pending} · 취소 ${dayTally.cancelled}`
+                ? `${dayTally.total}건 · 확정 ${dayTally.confirmed} · 대기 ${dayTally.pending} · 취소 ${dayTally.cancelled}${dayTally.noShow > 0 ? ` · 안 오심 ${dayTally.noShow}` : ""}`
                 : "예약 없음"}
             </p>
           </div>

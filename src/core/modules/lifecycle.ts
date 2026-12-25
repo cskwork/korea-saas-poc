@@ -16,7 +16,11 @@ export async function seedModuleIfNeeded<TSchema extends Record<string, unknown>
   workspaceId: string,
 ): Promise<boolean> {
   const marker = and(eq(workspaceModules.workspaceId, workspaceId), eq(workspaceModules.moduleId, module.id));
-  const existing = await db.select({ moduleId: workspaceModules.moduleId }).from(workspaceModules).where(marker).limit(1);
+  const existing = await db
+    .select({ moduleId: workspaceModules.moduleId })
+    .from(workspaceModules)
+    .where(marker)
+    .limit(1);
   if (existing.length > 0) return false;
 
   return db.transaction(async (tx) => {
@@ -28,13 +32,22 @@ export async function seedModuleIfNeeded<TSchema extends Record<string, unknown>
       .onConflictDoNothing()
       .returning({ moduleId: workspaceModules.moduleId });
     if (claimed.length === 0) return false;
-    await module.seed(tx as unknown as Database<TSchema>, workspaceId);
+    await module.seed(tx as unknown as Database<TSchema>, workspaceId, new Date());
     return true;
   });
 }
 
 /** Deletes every row the workspace owns in the module, then seeds fresh demo data. */
 export async function resetModule<TSchema extends Record<string, unknown>>(
+  db: Database<TSchema>,
+  module: ModuleDefinition<TSchema>,
+  workspaceId: string,
+): Promise<void> {
+  await deleteModuleRows(db, module, workspaceId);
+  await seedModuleIfNeeded(db, module, workspaceId);
+}
+
+export async function deleteModuleRows<TSchema extends Record<string, unknown>>(
   db: Database<TSchema>,
   module: ModuleDefinition<TSchema>,
   workspaceId: string,
@@ -47,7 +60,6 @@ export async function resetModule<TSchema extends Record<string, unknown>>(
       .delete(workspaceModules)
       .where(and(eq(workspaceModules.workspaceId, workspaceId), eq(workspaceModules.moduleId, module.id)));
   });
-  await seedModuleIfNeeded(db, module, workspaceId);
 }
 
 /** Tables of a module schema that carry the tenant column (`workspaceId`). */

@@ -2,27 +2,28 @@
 
 import clsx from "clsx";
 import { formatNumber, formatPercent } from "@/core/format";
-import type { Category } from "../../domain/categories";
 import { computeMargin, priceForTargetMargin, type MarginBreakdown } from "../../domain/margin";
-import { parseWon, usePriceDraft } from "../listings/usePriceDraft";
+import { parseWon, type usePriceDraft } from "../listings/usePriceDraft";
 import { InputField } from "../ui/Field";
 import { MarginReceipt } from "../ui/MarginReceipt";
 import styles from "./detail.module.css";
 
 const TARGETS = [0.2, 0.3, 0.4];
 
-/** Try a sale price before listing: the receipt follows, and target margins are one tap away. */
+/** Choose a sale price before listing: the receipt follows, and target margins are one tap away. */
 export function PriceTester({
   suggested,
-  category,
   breakEven,
+  draft,
+  listed,
 }: {
   suggested: MarginBreakdown;
-  category: Category;
   breakEven: number;
+  draft: ReturnType<typeof usePriceDraft>;
+  /** Already in the store: its price is changed on the listing, not here. */
+  listed: boolean;
 }) {
   const { price, cost, shipping, feeRateBp } = suggested;
-  const draft = usePriceDraft({ price, cost, shipping }, category);
   const negative = draft.values.price.trim().startsWith("-");
   const now = negative ? 0 : parseWon(draft.values.price);
   const choices = [
@@ -45,7 +46,7 @@ export function PriceTester({
         value={draft.values.price}
         errors={negative ? ["판매가는 0원보다 커야 해요."] : undefined}
         onChange={(event) => draft.set("price")(event.target.value)}
-        hint="여기서 바꾼 가격은 저장되지 않아요. 등록한 뒤 상품 화면에서 정할 수 있어요."
+        hint={listed ? "여기서는 계산만 해요. 판매가는 등록한 상품 화면에서 바꿔요." : "고른 가격 그대로 등록돼요. 등록한 뒤에도 바꿀 수 있어요."}
       />
       <ul className={styles.choices}>
         {choices.map((choice) => (

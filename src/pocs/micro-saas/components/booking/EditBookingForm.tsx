@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId } from "react";
 import { idleState } from "@/core/actions";
 import { formatMinute } from "../../domain/time";
@@ -40,7 +41,11 @@ export function EditBookingForm({
       </Field>
       <div role="status" aria-live="polite">
         {state.status === "error" && !state.fieldErrors ? <p className={ui.formError}>{state.message}</p> : null}
-        {state.status === "success" ? <p className={ui.formOk}>{state.message}</p> : null}
+        {state.status === "success" ? (
+          <p className={ui.formOk}>
+            {state.message} <Link href={`/micro-saas/calendar?date=${booking.date}`}>예약장에서 보기</Link>
+          </p>
+        ) : null}
       </div>
       <div className={styles.formActions}>
         <button type="submit" className={`${ui.btn} ${ui.ink}`} disabled={pending} aria-busy={pending}>
@@ -54,7 +59,7 @@ export function EditBookingForm({
           body={
             <>
               <p>잘못 적은 예약일 때만 지워 주세요. 지운 기록은 되살릴 수 없어요.</p>
-              <p>손님이 오지 않거나 약속을 바꾼 경우에는 지우지 말고 취소 도장을 찍으면 예약장에 기록이 남아요.</p>
+              <p>손님이 취소했거나 오지 않았다면 지우지 말고 ‘취소 도장’이나 ‘안 오심’을 눌러 주세요. 그래야 고객 기록에 남아요.</p>
             </>
           }
           confirmLabel="기록 삭제"

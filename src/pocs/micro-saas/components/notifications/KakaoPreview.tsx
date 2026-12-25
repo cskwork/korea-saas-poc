@@ -6,7 +6,17 @@ import styles from "./notifications.module.css";
  * The 알림톡 as it lands in KakaoTalk. This one surface keeps Kakao's own chat ground,
  * bubble and yellow button: it previews a real third-party screen, not the ledger.
  */
-export function KakaoPreview({ shopName, message, sentAt }: { shopName: string; message: KakaoMessage | null; sentAt: string }) {
+export function KakaoPreview({
+  shopName,
+  message,
+  sentAt,
+  empty,
+}: {
+  shopName: string;
+  message: KakaoMessage | null;
+  sentAt: string;
+  empty: string;
+}) {
   return (
     <div className={styles.kakao} aria-label="카카오톡 알림톡 미리보기" role="region" aria-live="polite">
       <div className={styles.kakaoHead}>
@@ -52,7 +62,7 @@ export function KakaoPreview({ shopName, message, sentAt }: { shopName: string; 
           </div>
         </div>
       ) : (
-        <p className={styles.kEmpty}>보낼 예약이 생기면 여기에 메시지가 나타나요.</p>
+        <p className={styles.kEmpty}>{empty}</p>
       )}
     </div>
   );

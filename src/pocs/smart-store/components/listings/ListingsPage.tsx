@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { Plus } from "lucide-react";
 import { formatKrw, formatNumber } from "@/core/format";
 import { categoryLabel } from "../../domain/categories";
-import { countBlanks } from "../../domain/listing-check";
+import { countBlanks, listingStage } from "../../domain/listing-blanks";
 import type { ListingEntry, ListingFilters } from "../../server/data/listings";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterResults, FilterScope } from "../ui/FilterScope";
@@ -29,7 +29,7 @@ export function ListingsPage({ entries, counts, filters, deleted }: Props) {
     <>
       <PageHead
         title="등록 상품"
-        lede={`판매중 ${counts.selling}개 · 판매중지 ${counts.paused}개. 가격을 바꾸면 남는 돈이 바로 다시 계산돼요.`}
+        lede={`판매중 ${counts.selling}개 · 판매 안 하는 상품 ${counts.paused}개. 가격을 바꾸면 남는 돈이 바로 다시 계산돼요.`}
         actions={
           <>
             <Link href="/smart-store/sourcing" className={ui.btn}>
@@ -57,7 +57,7 @@ export function ListingsPage({ entries, counts, filters, deleted }: Props) {
                   </Link>
                 }
               >
-                소싱 목록에서 마진이 남는 도매 상품을 골라 AI로 한 번에 등록할 수 있어요.
+                소싱 목록에서 마진이 남는 도매 상품을 골라 한 번에 등록할 수 있어요.
               </EmptyState>
             </div>
           ) : (
@@ -66,7 +66,7 @@ export function ListingsPage({ entries, counts, filters, deleted }: Props) {
                 <li key={entry.id} className={clsx(ui.slip, styles.row, entry.status === "paused" && styles.paused)}>
                   <div className={styles.rowMain}>
                     <p className={styles.rowMeta}>
-                      <StatusChip kind={entry.status} />
+                      <StatusChip kind={listingStage(entry)} />
                       <span>{categoryLabel(entry.category)}</span>
                       <CopySourceLabel source={entry.copySource} />
                     </p>
@@ -104,7 +104,7 @@ export function ListingsPage({ entries, counts, filters, deleted }: Props) {
                     <Link href={`/smart-store/listings/${entry.id}`} className={clsx(ui.btn, ui.btnSm)}>
                       가격·상품명 수정
                     </Link>
-                    <ListingStatusToggle id={entry.id} status={entry.status} small />
+                    <ListingStatusToggle id={entry.id} status={entry.status} blanks={countBlanks(entry.description)} small />
                   </div>
                 </li>
               ))}

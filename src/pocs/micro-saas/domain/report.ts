@@ -33,6 +33,8 @@ export interface MonthReport {
   /** Bookings already due that were cancelled, and their part of all due bookings. */
   cancelled: number;
   cancelRate: number;
+  /** Bookings already due whose customer did not come. */
+  noShows: number;
   onlineRate: number;
   /** Confirmed bookings of this month still to come. */
   ahead: { count: number; revenue: number };
@@ -70,6 +72,7 @@ export function monthReport(input: {
     perVisit: visits.length > 0 ? Math.round(revenue / visits.length) : 0,
     cancelled,
     cancelRate: due.length > 0 ? cancelled / due.length : 0,
+    noShows: due.filter((row) => row.status === "no_show").length,
     onlineRate: visits.length > 0 ? visits.filter((row) => row.source === "online").length / visits.length : 0,
     ahead: { count: ahead.length, revenue: sumPrice(ahead) },
     customers: { all: customerIds.size, fresh, returning: customerIds.size - fresh },
@@ -163,7 +166,10 @@ export function readReport(report: MonthReport): string[] {
   const [top] = report.services;
   if (top) lines.push(`매출의 ${Math.round(top.share * 100)}%는 ${top.name}에서 나왔어요.`);
   if (report.cancelled > 0) {
-    lines.push(`예약 ${report.visits + report.cancelled}건 가운데 ${report.cancelled}건이 취소됐어요. 전날 리마인더로 방문 여부를 미리 확인해 보세요.`);
+    lines.push(`예약 ${report.visits + report.cancelled + report.noShows}건 가운데 ${report.cancelled}건이 취소됐어요. 전날 리마인더로 방문 여부를 미리 확인해 보세요.`);
+  }
+  if (report.noShows > 0) {
+    lines.push(`오지 않은 손님이 ${report.noShows}명 있었어요. 안내 문구에서 다시 예약을 권하는 글을 복사해 보내 보세요.`);
   }
   return lines;
 }

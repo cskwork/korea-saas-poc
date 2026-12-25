@@ -26,7 +26,8 @@ export function InkDefs() {
 const tiltStyle = (deg: number) => ({ "--tilt": `${deg}deg` }) as CSSProperties;
 
 /**
- * The 결재 mark for a booking: round seal (확정), dashed box (대기), void stamp (취소).
+ * The 결재 mark for a booking: round seal (확정), dashed box (대기), void stamp (취소),
+ * open brackets (안 오심).
  * `fresh` plays the stamp press once, on mount.
  */
 export function Stamp({ status, id, fresh = false }: { status: BookingStatus; id: string; fresh?: boolean }) {
@@ -44,6 +45,13 @@ export function Stamp({ status, id, fresh = false }: { status: BookingStatus; id
             </text>
           </g>
         </svg>
+      </span>
+    );
+  }
+  if (status === "no_show") {
+    return (
+      <span className={`${styles.stamp} ${styles.noShow}${freshClass}`} role="img" aria-label={label}>
+        <span aria-hidden="true">{label}</span>
       </span>
     );
   }

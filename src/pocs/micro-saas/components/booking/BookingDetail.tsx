@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatWon } from "@/core/format";
 import type { getBookingDetail } from "../../server/queries";
 import { SOURCE_LABEL, STATUS_LABEL } from "../../domain/status";
-import { formatLongDayLabel, formatMinute, relativeDayLabel } from "../../domain/time";
+import { formatLongDayLabel, formatMinute, hasBegun, relativeDayLabel } from "../../domain/time";
 import { Icon } from "../world/Icon";
 import ui from "../world/ui.module.css";
 import { EditBookingForm } from "./EditBookingForm";
@@ -14,7 +14,7 @@ type Detail = Awaited<ReturnType<typeof getBookingDetail>>;
 /** One booking as its own slip: the record, the 결재란, and the form to move or correct it. */
 export function BookingDetail({ data }: { data: Detail }) {
   const { booking, shop, services, customer, clock } = data;
-  const notice = booking.status === "cancelled" ? "cancel" : "confirm";
+  const notice = booking.status === "cancelled" ? "cancel" : booking.status === "no_show" ? "missed" : "confirm";
 
   return (
     <div className={styles.layout}>
@@ -30,6 +30,16 @@ export function BookingDetail({ data }: { data: Detail }) {
               {booking.customerName}님 · {formatMinute(booking.startMinute)} {booking.serviceName}
             </h2>
             <p className={ui.sheetNote}>{SOURCE_LABEL[booking.source]}</p>
+          </div>
+          <div className={styles.quick}>
+            <a className={`${ui.btn} ${ui.ink}`} href="#edit">
+              <Icon name="pencil" />
+              <span>시간 바꾸기</span>
+            </a>
+            <Link className={`${ui.btn} ${ui.line}`} href={`/micro-saas/notifications?type=${notice}&booking=${booking.id}#preview`}>
+              <Icon name="chat" />
+              <span>보낼 문구</span>
+            </Link>
           </div>
           <div className={styles.slipBody}>
             <dl className={ui.formRows}>
@@ -68,15 +78,14 @@ export function BookingDetail({ data }: { data: Detail }) {
                 <dd>{booking.memo || <span className={styles.muted}>없음</span>}</dd>
               </div>
             </dl>
-            <StampPanel booking={booking} />
+            <StampPanel booking={booking} begun={hasBegun(booking.date, booking.startMinute, clock)} />
           </div>
           <p className={styles.links}>
-            <Link href={`/micro-saas/notifications?type=${notice}&booking=${booking.id}`}>이 예약의 안내 문구</Link>
-            <Link href={`/micro-saas/book/${booking.id}`}>손님이 보는 예약 화면</Link>
+            <Link href={`/micro-saas/book/${booking.id}?preview=1`}>손님이 보는 예약 화면</Link>
           </p>
         </section>
 
-        <section className={ui.sheet} aria-labelledby="edit-title">
+        <section id="edit" className={`${ui.sheet} ${styles.edit}`} aria-labelledby="edit-title">
           <div className={ui.sheetHead}>
             <h2 id="edit-title">예약 옮기기 · 고치기</h2>
             <p className={ui.sheetNote}>
@@ -111,7 +120,7 @@ function CustomerRecord({
   return (
     <aside className={`${ui.sheet} ${styles.record}`} aria-labelledby="record-title">
       <div className={ui.sheetHead}>
-        <h2 id="record-title">{booking.customerName}님 기록</h2>
+        <h2 id="record-title">{booking.customerName}님의 다른 예약</h2>
         <p className={ui.sheetNote}>
           {summary.visits > 0 ? `${summary.visits}회 방문 · ${formatWon(summary.spent)}` : "첫 방문이에요"}
         </p>
@@ -129,7 +138,7 @@ function CustomerRecord({
           ))}
         </ol>
       ) : (
-        <p className={ui.emptyLine}>이 예약 말고는 기록이 없어요.</p>
+        <p className={ui.emptyLine}>다른 예약이 없어요.</p>
       )}
       <Link href={`/micro-saas/customers/${booking.customerId}`} className={`${ui.btn} ${ui.line} ${ui.small}`}>
         고객 기록 전체 보기

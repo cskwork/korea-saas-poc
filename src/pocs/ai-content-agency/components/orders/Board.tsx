@@ -54,6 +54,9 @@ export function Board({
                 <span className={styles.plateCount}>{items.length}건</span>
               </h2>
               <p className={styles.plateHint}>{STATUS_HINT[status]}</p>
+              {items.some((item) => item.fix) ? (
+                <p className={styles.plateFix}>수정 요청 {items.filter((item) => item.fix).length}건</p>
+              ) : null}
               <span className={styles.plateStage} aria-hidden="true">
                 {ORDER_STATUSES.map((s) => (
                   <i key={s} data-on={statusIndex(s) <= statusIndex(status)} />

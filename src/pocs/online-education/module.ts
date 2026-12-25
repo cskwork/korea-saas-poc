@@ -6,7 +6,7 @@ import { seedOnlineEducation } from "./db/seed";
 export const onlineEducation = defineModule({
   id: "online-education",
   schema,
-  seed: (db, workspaceId) => seedOnlineEducation(db, workspaceId),
+  seed: seedOnlineEducation,
 });
 
 export const BASE_PATH = "/online-education";

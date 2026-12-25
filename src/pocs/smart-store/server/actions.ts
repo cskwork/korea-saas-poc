@@ -6,6 +6,7 @@ import { z } from "zod";
 import { UserError, action, formAction } from "@/core/actions";
 import { getModuleContext, resetModuleData } from "@/core/modules/context";
 import { CATEGORIES, SUPPLIER_LABEL } from "../domain/categories";
+import { countBlanks, fillBlanks } from "../domain/listing-blanks";
 import { TITLE_MAX_LENGTH, splitHashtags, splitKeywords } from "../domain/listing-copy";
 import { COURIERS } from "../domain/orders";
 import { TRACKING_SHEET_MAX_LENGTH } from "../domain/tracking-sheet";
@@ -18,6 +19,7 @@ import { confirmOrders, shipFromSheet } from "./data/purchase";
 import { writeListingCopy } from "./copywriter";
 
 const SLUG = "/smart-store";
+const DESCRIPTION_MAX_LENGTH = 5_000;
 const refresh = () => revalidatePath(SLUG, "layout");
 
 const id = z.uuid({ error: "잘못된 요청이에요. 새로고침해 주세요." });
@@ -40,11 +42,11 @@ export const resetDemoData = action(z.object({}), async () => {
 
 // ── Listings ──────────────────────────────────────────────
 
-/** One click: AI (or template) copy for a catalogue item, then a new selling listing. */
-export const listCatalogItem = formAction(z.object({ catalogItemId: id }), async ({ catalogItemId }) => {
+/** One click: AI (or template) copy for a catalogue item, then a new listing at the chosen price. */
+export const listCatalogItem = formAction(z.object({ catalogItemId: id, price: won("판매가", 100).optional() }), async ({ catalogItemId, price }) => {
   const { db, workspaceId } = await getModuleContext(smartStore);
   const draft = await catalogListingDraft(db, workspaceId, catalogItemId);
-  if (!draft) throw new UserError("도매 상품을 찾을 수 없어요.");
+  if (!draft) throw new UserError("이 상품이 지금 도매 목록에 없어요. 소싱 목록을 새로 열어 주세요.");
   if (draft.existingListingId) redirect(`${SLUG}/listings/${draft.existingListingId}`);
 
   const { copy, source, notice } = await writeListingCopy(draft.copyInput);
@@ -54,7 +56,7 @@ export const listCatalogItem = formAction(z.object({ catalogItemId: id }), async
     category: draft.item.category,
     supplier: draft.item.supplier,
     cost: draft.item.wholesalePrice,
-    price: draft.item.suggestedPrice,
+    price: price ?? draft.item.suggestedPrice,
     shippingCost: draft.item.shippingCost,
     copy,
     copySource: source,
@@ -105,7 +107,7 @@ const listingEdit = z.object({
     .string()
     .trim()
     .min(10, { error: "상세설명을 10자 이상 써 주세요." })
-    .max(5_000, { error: "상세설명은 5,000자까지예요." }),
+    .max(DESCRIPTION_MAX_LENGTH, { error: "상세설명은 5,000자까지예요." }),
   keywords: z.string().default(""),
   hashtags: z.string().default(""),
   price: won("판매가", 100),
@@ -141,16 +143,45 @@ export const rewriteListingCopy = action(z.object({ id }), async ({ id: listingI
     category: listing.category,
     supplierLabel: listing.supplier ? SUPPLIER_LABEL[listing.supplier] : undefined,
   });
-  await updateListing(db, workspaceId, listingId, { ...copy, copySource: source });
+  const blanks = countBlanks(copy.description);
+  await updateListing(db, workspaceId, listingId, { ...copy, copySource: source, ...(blanks > 0 ? { status: "paused" as const } : {}) });
   refresh();
-  return { message: notice ?? (source === "claude" ? "Claude가 새로 썼어요." : "기본 템플릿으로 다시 썼어요.") };
+  const written = notice ?? (source === "claude" ? "Claude가 새로 썼어요." : "기본 양식으로 다시 썼어요.");
+  return { message: blanks > 0 ? `${written} 빈칸 ${blanks}곳을 채우면 판매가 시작돼요.` : written };
 });
+
+/** The answers for the blanks of a description, in order. Filling the last one puts the listing on sale. */
+export const fillListingBlanks = formAction(
+  z.object({ id, answers: z.union([z.string(), z.array(z.string())]).transform((value) => [value].flat()) }),
+  async ({ id: listingId, answers }) => {
+    if (answers.every((answer) => !answer.trim())) throw new UserError("한 칸 이상 적어 주세요.");
+    const { db, workspaceId } = await getModuleContext(smartStore);
+    const listing = await getListing(db, workspaceId, listingId);
+    if (!listing) throw new UserError("상품을 찾을 수 없어요. 이미 삭제되었을 수 있어요.");
+    const description = fillBlanks(listing.description, answers);
+    if (description.length > DESCRIPTION_MAX_LENGTH) throw new UserError("상세설명이 너무 길어요. 조금 줄여 적어 주세요.");
+    const left = countBlanks(description);
+    const starts = left === 0 && listing.status !== "selling";
+    await updateListing(db, workspaceId, listingId, {
+      description,
+      copySource: "manual",
+      ...(starts ? { status: "selling" as const } : {}),
+    });
+    refresh();
+    if (left > 0) return { message: `저장했어요. 빈칸 ${left}곳이 남았어요.` };
+    return { message: starts ? "빈칸을 다 채워 판매를 시작했어요." : "빈칸을 모두 채웠어요." };
+  },
+);
 
 export const setListingStatus = action(z.object({ id, status: z.enum(["selling", "paused"]) }), async (input) => {
   const { db, workspaceId } = await getModuleContext(smartStore);
+  if (input.status === "selling") {
+    const blanks = countBlanks((await getListing(db, workspaceId, input.id))?.description ?? "");
+    if (blanks > 0) throw new UserError(`상세설명에 채울 곳이 ${blanks}곳 남았어요. 상품 화면에서 채워 주세요.`);
+  }
   await updateListing(db, workspaceId, input.id, { status: input.status });
   refresh();
-  return { message: input.status === "selling" ? "다시 판매해요." : "판매를 멈췄어요. 새 주문이 들어오지 않아요." };
+  return { message: input.status === "selling" ? "판매를 시작했어요." : "판매를 멈췄어요. 새 주문이 들어오지 않아요." };
 });
 
 export const removeListing = action(z.object({ id }), async (input) => {
@@ -233,7 +264,7 @@ export const importTracking = formAction(
     const { db, workspaceId } = await getModuleContext(smartStore);
     const { shipped, skipped } = await shipFromSheet(db, workspaceId, sheet);
     refresh();
-    return { message: `송장 ${shipped}건을 등록했어요.${skipped > 0 ? ` 문제가 있는 ${skipped}줄은 건너뛰었어요.` : ""}` };
+    return { data: { shipped, skipped }, message: `송장 ${shipped}건을 등록했어요.` };
   },
 );
 

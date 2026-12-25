@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { sql } from "drizzle-orm";
 import type { z } from "zod";
-import { getDb, platformSchema } from "@/core/db";
+import { platformSchema, withDatabase } from "@/core/db";
 import { env } from "@/core/env";
 import { logger, serializeError } from "@/core/logger";
 import { ensureWorkspace } from "@/core/workspace";
@@ -145,15 +145,17 @@ function describe(error: unknown): Record<string, unknown> {
 /** Atomically counts one call against today's quota (Asia/Seoul day). */
 async function consumeQuota(): Promise<boolean> {
   try {
-    const workspaceId = await ensureWorkspace();
-    const db = await getDb(platformSchema);
     const { aiUsage } = platformSchema;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-    const [row] = await db
-      .insert(aiUsage)
-      .values({ workspaceId, day: today, calls: 1 })
-      .onConflictDoUpdate({ target: [aiUsage.workspaceId, aiUsage.day], set: { calls: sql`${aiUsage.calls} + 1` } })
-      .returning({ calls: aiUsage.calls });
+    const [row] = await withDatabase(async (connection) => {
+      const workspaceId = await ensureWorkspace(connection);
+      return connection
+        .db(platformSchema)
+        .insert(aiUsage)
+        .values({ workspaceId, day: today, calls: 1 })
+        .onConflictDoUpdate({ target: [aiUsage.workspaceId, aiUsage.day], set: { calls: sql`${aiUsage.calls} + 1` } })
+        .returning({ calls: aiUsage.calls });
+    });
     return (row?.calls ?? 0) <= env().AI_DAILY_LIMIT;
   } catch (error) {
     logger.error("ai", "quota check failed", serializeError(error));

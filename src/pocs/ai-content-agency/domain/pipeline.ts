@@ -27,7 +27,7 @@ export const ADVANCE_LABEL: Record<Exclude<OrderStatus, "delivered">, string> = 
 
 export const RETREAT_LABEL: Record<Exclude<OrderStatus, "received">, string> = {
   writing: "접수로 되돌리기",
-  review: "작성중으로 되돌리기",
+  review: "고칠 점 적어 돌려보내기",
   delivered: "검수로 되돌리기",
 };
 
@@ -47,6 +47,26 @@ export function previousStatus(status: OrderStatus): OrderStatus | null {
 /** Orders move one step at a time, forward or back. */
 export function canMove(from: OrderStatus, to: OrderStatus): boolean {
   return Math.abs(statusIndex(to) - statusIndex(from)) === 1;
+}
+
+/** The first event of an order, by who filled in the request. */
+export const RECEIVED_NOTE = { client: "고객이 직접 맡김", desk: "의뢰서 접수" } as const;
+
+/** A 검수 sent back carries what to fix in its event note, under this prefix. */
+const REVISION_PREFIX = "수정 요청: ";
+
+export function revisionNote(points: string): string {
+  return `${REVISION_PREFIX}${points.replace(/\s+/g, " ").trim()}`;
+}
+
+/** What an event asks to be fixed, or null for any other event. */
+export function requestedFix(event: { status: OrderStatus; note: string } | undefined): string | null {
+  return event?.status === "writing" && event.note.startsWith(REVISION_PREFIX) ? event.note.slice(REVISION_PREFIX.length) : null;
+}
+
+/** The fix an order is waiting for: only its newest event counts, so handing it back to 검수 settles it. */
+export function openFix(events: readonly { status: OrderStatus; note: string }[]): string | null {
+  return requestedFix(events.at(-1));
 }
 
 export type DueTone = "late" | "today" | "soon" | "normal" | "done";

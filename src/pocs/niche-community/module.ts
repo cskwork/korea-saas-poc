@@ -6,5 +6,5 @@ import { seedCommunity } from "./db/seed";
 export const nicheCommunity = defineModule({
   id: "niche-community",
   schema,
-  seed: (db, workspaceId) => seedCommunity(db, workspaceId),
+  seed: seedCommunity,
 });

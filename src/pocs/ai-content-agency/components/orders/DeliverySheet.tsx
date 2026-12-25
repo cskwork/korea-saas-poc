@@ -3,6 +3,7 @@ import { formatDate, formatNumber } from "@/core/format";
 import { KIND_LABEL, composeCopy, countCharacters } from "../../domain/content";
 import { longDate } from "../../domain/dates";
 import { orderCode } from "../../domain/pipeline";
+import { countOpenChecks, withoutWorkMarks } from "../../domain/templates";
 import type { getOrderDetail } from "../../server/store/orders";
 import { DraftBody } from "../drafts/DraftBody";
 import draftStyles from "../drafts/drafts.module.css";
@@ -20,7 +21,10 @@ const BASE = "/ai-content-agency";
 /** What the client receives: the delivered copy, ready to paste or print. */
 export function DeliverySheet({ detail }: { detail: NonNullable<Awaited<ReturnType<typeof getOrderDetail>>> }) {
   const { order, drafts: orderDrafts } = detail;
-  const draft = orderDrafts.find((d) => d.id === order.deliveredDraftId);
+  const delivered = orderDrafts.find((d) => d.id === order.deliveredDraftId);
+  // The desk's [확인 필요] marks never reach a client; the sheet says what is still to come instead.
+  const open = delivered ? countOpenChecks(delivered.body) : 0;
+  const draft = delivered && { ...delivered, title: withoutWorkMarks(delivered.title) || order.topic, body: withoutWorkMarks(delivered.body) };
 
   // In the demo the operator opens this page from the order; a real client would get the link.
   const preview = (
@@ -74,6 +78,9 @@ export function DeliverySheet({ detail }: { detail: NonNullable<Awaited<ReturnTy
         <DownloadText title={draft.title} text={composeCopy(draft.title, draft.body)} />
         <PrintButton />
       </div>
+      {open > 0 ? (
+        <p className={styles.demoFact}>아직 확인하고 있는 내용 {open}곳은 글에서 빼 두었어요. 확인되면 담당 에디터가 채워서 다시 보내 드려요.</p>
+      ) : null}
       <div className={draftStyles.document}>
         <DraftBody body={draft.body} />
       </div>
